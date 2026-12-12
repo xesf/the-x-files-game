@@ -4040,8 +4040,10 @@ static void handle_event(explorer *e, plat_event ev)
     else if (ev.type == PLAT_EV_KEY_DOWN && ev.key == PLAT_KEY_ESCAPE && e->in_menu == 1) {
         if (e->g->view && !e->g->game_over)
             menu_leave(e); /* back to the game */
-        else
+#if !defined(__ANDROID__) && !defined(__vita__)
+        else /* on a handheld, Start (Escape) is too easy a way out: Quit quits */
             e->running = 0;
+#endif
     } else if (ev.type == PLAT_EV_KEY_DOWN && ev.key == PLAT_KEY_ESCAPE && e->in_menu == 0 && e->g->view)
         menu_enter(e); /* the main menu over the game, a clip included: it waits */
     else if (ev.type == PLAT_EV_KEY_DOWN && ev.key == PLAT_KEY_ESCAPE)
