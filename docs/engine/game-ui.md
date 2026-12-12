@@ -915,8 +915,6 @@ view's media. It is off by default.
 - The question text colour and spacing in the box are estimates.
 - The position of the inventory bar comes from the help texts, not
   from the engine code.
-- The original names each save file after its slot name; ours uses
-  `slot1.xfs` to `slot3.xfs`, with the name inside.
 
 ## Episode 3X99
 

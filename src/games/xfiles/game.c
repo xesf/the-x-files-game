@@ -3342,9 +3342,85 @@ static const u32 g_load_slot_name[3] = { 82826, 82827, 82828 };
 #define SAVE_SLOT_STEP 58
 #define SAVE_NAME_MAX 21
 
+/* The original names each save file after its slot (`<NAME>.x`) and
+ * keeps the three names in its preferences. Ours keeps them in the file
+ * `slots` in the save folder, one name a line, and saves to
+ * `<NAME>.xfs`; the folder of an older build has slot1.xfs to slot3.xfs,
+ * moved to their names the first time the slots are read. */
+static void slot_file(const game *g, const char *name, char *out, size_t size)
+{
+    char safe[32];
+    size_t i, n = strlen(name);
+    for (i = 0; i < n && i < sizeof(safe) - 1; i++) {
+        char c = name[i];
+        safe[i] = isalnum((unsigned char)c) || strchr("-(), ", c) ? c : '_';
+    }
+    safe[i] = '\0';
+    snprintf(out, size, "%s/%s.xfs", g->save_dir, safe);
+}
+
+static void slot_index_write(const game *g, char names[3][24])
+{
+    char path[1024];
+    FILE *f;
+    int i;
+    snprintf(path, sizeof(path), "%s/slots", g->save_dir);
+    if (!g->save_dir[0] || !(f = fopen(path, "w")))
+        return;
+    for (i = 0; i < 3; i++)
+        fprintf(f, "%s\n", names[i]);
+    fclose(f);
+}
+
+/* Reads the names in the index; a name whose file is gone is cleared, as
+ * SaveLoadInit (0x518820) does. */
+static void slot_index_read(const game *g, char names[3][24])
+{
+    char path[1024], line[64];
+    FILE *f;
+    int i;
+    memset(names, 0, 3 * 24);
+    if (!g->save_dir[0])
+        return;
+    snprintf(path, sizeof(path), "%s/slots", g->save_dir);
+    if ((f = fopen(path, "r"))) {
+        for (i = 0; i < 3 && fgets(line, sizeof(line), f); i++) {
+            line[strcspn(line, "\r\n")] = '\0';
+            snprintf(names[i], 24, "%s", line);
+        }
+        fclose(f);
+    } else {
+        int moved = 0;
+        for (i = 0; i < 3; i++) {
+            char old[1024], to[1024];
+            snprintf(old, sizeof(old), "%s/slot%d.xfs", g->save_dir, i + 1);
+            if (game_save_file_name(old, names[i], 24) != 0 || !names[i][0]) {
+                names[i][0] = '\0';
+                continue;
+            }
+            slot_file(g, names[i], to, sizeof(to));
+            if (rename(old, to) != 0)
+                names[i][0] = '\0';
+            moved = 1;
+        }
+        if (moved)
+            slot_index_write(g, names);
+    }
+    for (i = 0; i < 3; i++) {
+        char file[1024], inner[24];
+        if (!names[i][0])
+            continue;
+        slot_file(g, names[i], file, sizeof(file));
+        if (game_save_file_name(file, inner, sizeof(inner)) != 0)
+            names[i][0] = '\0';
+    }
+}
+
 void game_slot_path(const game *g, int slot, char *out, size_t size)
 {
-    snprintf(out, size, "%s/slot%d.xfs", g->save_dir, slot + 1);
+    char names[3][24];
+    slot_index_read(g, names);
+    slot_file(g, names[slot], out, size);
 }
 
 /* Draws the slot names; the Save screen shows a text cursor after the
@@ -3377,12 +3453,11 @@ static void slot_show(game *g)
 static void slot_read_names(game *g)
 {
     int i;
+    char names[3][24];
+    slot_index_read(g, names);
     for (i = 0; i < 3; i++) {
-        char path[1024];
-        game_slot_path(g, i, path, sizeof(path));
-        g->slot_used[i] = g->save_dir[0] && game_save_file_name(path, g->slot_names[i], sizeof(g->slot_names[i])) == 0;
-        if (!g->slot_used[i])
-            g->slot_names[i][0] = '\0';
+        memcpy(g->slot_names[i], names[i], sizeof(g->slot_names[i]));
+        g->slot_used[i] = names[i][0] != '\0';
     }
 }
 
@@ -3394,12 +3469,29 @@ static void slot_close(game *g, int to_menu)
         g->ui_request = GAME_UI_MENU;
 }
 
+/* Saves under the slot's name. The slot's file under an older name goes;
+ * another slot with the same name (asked first) loses its entry. */
 static void slot_save(game *g)
 {
-    char path[1024];
-    game_slot_path(g, g->slot, path, sizeof(path));
-    if (game_save_file(g, path, g->slot_names[g->slot]) == 0)
+    char path[1024], names[3][24];
+    const char *name = g->slot_names[g->slot];
+    int i;
+    slot_index_read(g, names);
+    slot_file(g, name, path, sizeof(path));
+    if (game_save_file(g, path, name) == 0) {
+        if (names[g->slot][0] && strcmp(names[g->slot], name) != 0) {
+            char old[1024];
+            slot_file(g, names[g->slot], old, sizeof(old));
+            if (strcmp(old, path) != 0)
+                remove(old);
+        }
+        for (i = 0; i < 3; i++)
+            if (i != g->slot && strcmp(names[i], name) == 0)
+                names[i][0] = '\0';
+        snprintf(names[g->slot], 24, "%s", name);
+        slot_index_write(g, names);
         game_set_previous(g, g->slot);
+    }
     slot_close(g, 1);
 }
 
@@ -3455,11 +3547,20 @@ static int slot_function(game *g, const char *name, int argc, const vc_operand *
         }
         g->slot = n;
         len = strlen(g->slot_names[n]);
-        if (key == 8 && len)
-            g->slot_names[n][len - 1] = '\0';
-        else if (key >= 32 && key < 127 && len < SAVE_NAME_MAX) {
-            g->slot_names[n][len] = (char)key;
-            g->slot_names[n][len + 1] = '\0';
+        /* 0x486590: backspace and delete (0x2E) remove the last letter;
+         * a-z type in capitals; only 0-9, A-Z, '-', '(', ')', ',' and
+         * space are taken, 21 at most */
+        if (key == 8 || key == 0x2E || key == 127) {
+            if (len)
+                g->slot_names[n][len - 1] = '\0';
+        } else {
+            if (key >= 'a' && key <= 'z')
+                key -= 'a' - 'A';
+            if (len < SAVE_NAME_MAX && ((key >= '0' && key <= '9') || (key >= 'A' && key <= 'Z') ||
+                                        (key && strchr("-(), ", (int)key)))) {
+                g->slot_names[n][len] = (char)key;
+                g->slot_names[n][len + 1] = '\0';
+            }
         }
         slot_show(g);
         return 1;

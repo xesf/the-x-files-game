@@ -169,5 +169,15 @@ the player back in the saved view without running entry triggers: the
 save already holds what those triggers did. A layout that was open, such
 as a close-up, is not saved.
 
-The slots are `slot1.xfs` to `slot3.xfs` in the save folder, and the
-file `previous` holds the number of the slot saved or loaded last.
+Like the original, which saves `<NAME>.x` and keeps the three slot
+names in its preferences, each save file takes its slot's name:
+`<NAME>.xfs` in the save folder. The file `slots` holds the three names,
+one a line, and `previous` the number of the slot saved or loaded last.
+A slot whose file is missing shows empty. Saving a slot under a new name
+removes the file of its old name. Folders from older builds hold
+`slot1.xfs` to `slot3.xfs`; these are renamed to their slot names the
+first time the slots are read.
+
+A slot name is typed as `SaveKeyPress` passes the keys (0x486590):
+a to z become capitals, and only 0-9, A-Z, `-`, `(`, `)`, `,` and space
+are taken, 21 at most. Backspace and Delete remove the last letter.
