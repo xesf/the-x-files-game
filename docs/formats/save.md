@@ -60,7 +60,7 @@ them to 12 and 8 bytes, and put the loop flag before the time.
 | Picture | blob | An 80 × 60 PICT of the photo (the original's hold a JPEG) |
 | Media | 4 | The media photographed (`TakePhoto`) |
 | Time | 4 | The time in the media, in ms |
-| Rectangle | 4 × 2 | The part of the frame photographed: left, top, right, bottom |
+| Rectangle | 4 × 2 | The part of the frame photographed: left, top, right, bottom. `TakePhoto` photos hold 0, 0, 300, 240, which the loader reads as the whole frame |
 | Disc | 1 | The disc the photo was taken on |
 | Downloaded | 1 | 1 once the computer has downloaded it |
 
@@ -156,6 +156,7 @@ then the size of its data.
 | `MAIL` | Count, then (text media, read) for each mail |
 | `REGS` | Count, then (16-byte name, count, variables) for each engine registration |
 | `PHOT`, `NOTE`, `KITI`, `EVID` | Count, then IDs: photos, PDA notes, evidence kit icons, the lab's evidence bar |
+| `PHFR` | Count, then five values for each photo: the time in its media in ms (0 for the media's start), and the part of the frame photographed (left, top, right, bottom; right not over left for the whole frame). Saves without it have whole frames |
 | `PEND` | Count, then the replies on the way (`EmailFlushMess` delivers them) |
 | `MISC` | Count, then other engine state: the random seed, the Artificial Intuition hint, the shootout counters, the flashlight, the ambient sound, the PDA notes page, the photos downloaded, the opening credits (time since they started, and the first card) |
 

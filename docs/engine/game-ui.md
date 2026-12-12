@@ -199,12 +199,26 @@ following us..." at the warehouse shows the car.
 
 ## Camera
 
-Clicking the camera in the inventory runs `OnCameraClick` and, where
-the scene allows it, `TakePhoto(media)` (0x4BCCC0). `Camera_take_photo`
-(0x4D8FE0) makes a 300×240 `VCPhoto` of the media and keeps it in the
-camera; the camera holds 24 photos. The computer downloads them later.
-`SelectInv(item)` puts an item in hand without running its click list:
-the photo clip uses it to give the camera back.
+Clicking the camera in the inventory runs `OnCameraClick`, which puts
+the camera in hand. The camera holds 24 photos; the computer downloads
+them later.
+
+A click on the view with the camera in hand (0x4DE240):
+
+1. The shutter sounds (0x4DEC30): `Camera.amv`, or `DeadShtr.amv` when
+   the camera already holds 24 photos.
+2. Under 24, a photo is taken (0x4DED80). It is of the media under the
+   pointer: a moving picture of the view, or else the view's still. The
+   photo keeps the media, the time in it and the part of the frame
+   under the viewfinder.
+3. The viewfinder shows the photos left, 24 less those taken (0x4DE9F0).
+4. The click goes on to the view's hotspots, as for the gun.
+
+A scene can also take a photo itself: `TakePhoto(media)` (0x4BCCC0),
+through `Camera_take_photo` (0x4D8FE0), keeps a 300×240 photo of the
+whole media. The data calls it once, in the clip of the car's licence
+plate at the warehouse. `SelectInv(item)` puts an item in hand without
+running its click list: that clip uses it to give the camera back.
 
 ## Evidence
 
@@ -263,7 +277,7 @@ close-up. At start-up 0x41AEA0 registers each tool's assets:
 
 | Tool | Assets | In hand |
 |---|---|---|
-| Camera | `moveableviewfinder.pic` (34749), `Camera.amv` (34747), `DeadShtr.amv` (57104) | The viewfinder follows the pointer inside the picture; a click sounds the shutter |
+| Camera | `moveableviewfinder.pic` (34749), `Camera.amv` (34747), `DeadShtr.amv` (57104) | The viewfinder follows the pointer inside the picture, with the photos left; a click takes a photo (see [Camera](#camera)) |
 | Gun | `Gunsight` cursor (7158), `gun.amv` (34743) | The gunsight; a click fires |
 | Flashlight | `flashlightmask.pic` (34745) | The view lit through the beam picture, scaled by the beam preference; in a lit view the rest dims at alpha 0xC8 (`FLight_darken`) |
 | Night vision goggles | `nightvisiongogmask.pic` (34751) | The view in green under the goggles' frame |
@@ -278,8 +292,7 @@ Scully photo and the travel request; the characters of the Comity Inn
 react to the gun. A
 photo is taken where the scene allows it, by a clip that calls
 `TakePhoto`. While a tool or any item is in hand, the inventory bar
-shows that item alone. When the camera plays `DeadShtr.amv` is not
-traced yet, nor the green of the goggles.
+shows that item alone. The green of the goggles is not traced yet.
 
 The evidence icons draw their object on a white ground that their alpha
 plane removes (alpha 0 is clear). The PICT decoder applies such a plane
@@ -836,6 +849,10 @@ view's media. It is off by default.
 ## Not yet like the original
 
 - The photo download screen is not drawn.
+- The font and place of the camera's photos-left count are estimates.
+- The rectangle of a photo in an original `.x` save is used as it is,
+  as a part of the media's frame in its pixels; that is not checked
+  against the original yet.
 - The question text colour and spacing in the box are estimates.
 - The position of the inventory bar comes from the help texts, not
   from the engine code.

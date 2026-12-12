@@ -2,6 +2,12 @@
 
 All notable changes to this project.
 
+## Unreleased
+
+- The camera works like the original's: each click on the view takes a photo of what is under the viewfinder, the viewfinder shows the photos left, and a full camera (24 photos) only sounds `DeadShtr.amv`.
+- Photos keep the time in their clip and the part of the frame shot, in our saves and in `.x` saves; the computer's photo screen shows that part.
+- Fixed: photos of a movie frame were blank on the computer's photo screen.
+
 ## 0.4.6 - 2026-11-07
 
 - Fixed: the release build for macOS used a runner image GitHub no longer provides, so 0.4.5 was never published. The builds use `macos-15`.
