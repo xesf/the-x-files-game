@@ -606,14 +606,17 @@ static void load_asset_picture(explorer *e, u32 asset, int w, int h, xf_image *i
                     if ((img->pixels[k] & 0xFFFFFF) == 0xFFFFFF)
                         img->pixels[k] = KEY_BLUE;
             }
-        } else if (open_nav_file(e, m->path) == 0 && w > 0 && h > 0) {
+        } else if (open_nav_file(e, m->path) == 0) {
             /* The whole frame: a close-up's item can be smaller than its
-             * picture, which then showed cut at the bottom. */
+             * picture, which then showed cut at the bottom. A photo asks
+             * for no size: the track gives it. */
             const xf_mov_track *t = xf_mov_find(&e->nav, XF_TRACK_VIDEO);
             if (t && t->width && t->height) {
                 w = t->width;
                 h = t->height;
             }
+            if (w <= 0 || h <= 0)
+                continue;
             img->pixels = calloc((size_t)w * h, 4);
             img->width = w;
             img->height = h;
