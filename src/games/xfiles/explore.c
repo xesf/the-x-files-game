@@ -2545,16 +2545,18 @@ static u32 shade(u32 c, int k)
            (u32)((c & 0xFF) * k / 255);
 }
 
-/* The viewfinder's rectangle on the screen with the pointer at (mx, my),
- * inside the picture. Without its picture, a quarter of the picture. */
+/* What a click photographs (0x4DED80), on the screen: the viewfinder's
+ * width (its picture is 320 wide), slid, not cut, to stay inside the
+ * 600 pixels of the picture, and the picture's whole height. */
 static void viewfinder_rect(explorer *e, int mx, int my, int r[4])
 {
     const xf_image *m = tool_mask(e, TOOL_CAMERA);
-    int w = m ? m->width : PICTURE_W / 4, h = m ? m->height : PICTURE_H / 2;
-    r[0] = XF_MAX(mx - w / 2, PICTURE_X);
-    r[1] = XF_MAX(my - h / 2, PICTURE_Y);
-    r[2] = XF_MIN(mx - w / 2 + w, PICTURE_X + PICTURE_W);
-    r[3] = XF_MIN(my - h / 2 + h, PICTURE_Y + PICTURE_H);
+    int w = XF_MIN(m ? m->width : 320, PICTURE_W);
+    (void)my;
+    r[0] = XF_CLAMP(mx - w / 2, PICTURE_X, PICTURE_X + PICTURE_W - w);
+    r[1] = PICTURE_Y;
+    r[2] = r[0] + w;
+    r[3] = PICTURE_Y + PICTURE_H;
 }
 
 /* 0x4DED80: the photo is of the media under the pointer: a moving
@@ -2659,15 +2661,16 @@ static void draw_darkness(explorer *e, int mx, int my)
                 if (c != KEY_BLUE)
                     e->fb[y * SCREEN_W + x] = c;
             }
-        /* 0x4DE9F0 writes the photos left (24 less those taken) on the
-         * camera's text object; its place and font are estimates. */
-        if (e->have_font || e->have_card_font) {
+        /* 0x4DE9F0 writes the photos left (24 less those held) into the
+         * viewfinder's picture at (3, 5), in red with no shadow, in the
+         * Windows System font (0x53C2F0 font 0); bold Arial stands in. */
+        {
             char left[8];
-            int r[4];
-            viewfinder_rect(e, mx, my, r);
+            xf_surface s = screen_surface(e);
+            const xf_font *f = caption_font(e);
             snprintf(left, sizeof(left), "%d", game_photos_left(g));
-            draw_shadowed(e, e->have_card_font ? &e->card_font : &e->font, CARD_PX, r[2] - 28, r[3] - 8, left,
-                          strlen(left), 0xFFFFFF);
+            xf_text_draw(&s, f, 13, x0 + 3, y0 + 5 + 11, left, strlen(left), 0xFF0000);
+            xf_text_draw(&s, f, 13, x0 + 4, y0 + 5 + 11, left, strlen(left), 0xFF0000);
         }
     }
 }

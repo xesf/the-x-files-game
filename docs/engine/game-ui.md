@@ -212,8 +212,11 @@ A click on the view with the camera in hand (0x4DE240):
 2. Under 24, a photo is taken (0x4DED80). It is of the media under the
    pointer: a moving picture of the view, or else the view's still. The
    photo keeps the media, the time in it and the part of the frame
-   under the viewfinder.
-3. The viewfinder shows the photos left, 24 less those taken (0x4DE9F0).
+   shot: the viewfinder's width (its picture is 320×241), slid to stay
+   inside the 600 pixels of the picture, and the picture's whole height.
+3. The viewfinder shows the photos left, 24 less those held
+   (0x4DE9F0): red text with no shadow at (3, 5) in its picture, in the
+   Windows System font. Our engine draws it in bold Arial.
 4. The click goes on to the view's hotspots, as for the gun.
 
 A scene can also take a photo itself: `TakePhoto(media)` (0x4BCCC0),
@@ -880,7 +883,8 @@ view's media. It is off by default.
 
 ## Not yet like the original
 
-- The font and place of the camera's photos-left count are estimates.
+- The camera's photos-left count uses bold Arial for the Windows System
+  font.
 - The rectangle of a photo in an original `.x` save is used as it is,
   as a part of the media's frame in its pixels; that is not checked
   against the original yet.
