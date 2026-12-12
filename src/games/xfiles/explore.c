@@ -203,6 +203,12 @@ typedef struct {
     int have_hcd_font;
     xf_font phn_font;     /* Phn.ttr: the cell phone's display */
     xf_font jrn_font;     /* Jrn.ttr, ZonkersHand: the journal, the suicide note */
+    /* the engine's question box: its looping clip and button pictures */
+    xf_mov msg_mov;
+    int msg_mov_state;    /* 0 not tried, 1 open, -1 missing */
+    u32 msg_len_ms, msg_frame_ms;
+    xf_image msg_frame, msg_btn[3];
+    int msg_btn_tried;
     int have_jrn_font;
     int have_phn_font;
     int debug;            /* Ctrl+Shift+D: hotspot outlines and names */
@@ -3018,29 +3024,35 @@ static void draw(explorer *e, int mx, int my)
     draw_menu_icon(e, mx, my);
     draw_message(e, mx, my);
     if (g->ask)
-        ui_piece(e, (SCREEN_W - 360) / 2, (SCREEN_H - 150) / 2, 360, 150, SCR_ANCHOR_CENTER);
+        ui_piece(e, (SCREEN_W - 340) / 2, (SCREEN_H - 140) / 2, 340, 140, SCR_ANCHOR_CENTER); /* the question box */
     if (!wide)
         draw_cursor(e, mx, my);
 }
 
-/* A message box for game_message: the text, then OK, or Yes and No.
- * The original uses the system's message box; ours is drawn like the
- * computer screens: white, with a black frame. */
-#define MSG_W 360
-#define MSG_H 150
+/* The engine's questions (game_message): the system dialog class
+ * (0x507E00, vtable 0x65D5BC). The box is the looping clip
+ * systemBOXmovie.mov (54200, 340x140), centred on the screen at
+ * (150, 170) (0x508FE0). The text, the engine string with "?" after a
+ * question (0x508970), is Courier New 15 in black (0x507F06) in a 315x85
+ * area at (12, 37) in the box (0x508CF4); the buttons are pictures,
+ * 72x26, at y 95 in the box: OK at x 134, Yes and No at 88 and 180
+ * (0x508DE0, pictures 72700 SysYes, 72698 SysNo, 72702 SysOk). */
+#define MSG_W 340
+#define MSG_H 140
 #define MSG_X ((SCREEN_W - MSG_W) / 2)
 #define MSG_Y ((SCREEN_H - MSG_H) / 2)
-#define MSG_BTN_W 90
+#define MSG_BTN_W 72
 #define MSG_BTN_H 26
+#define MSG_BOX 54200
 
 static vc_region msg_button(const explorer *e, int which)
 {
     vc_region r;
-    memset(&r, 0, sizeof(r));
     int two = e->g->ask_action != GAME_ASK_OK;
-    int x = two ? MSG_X + MSG_W / 2 + (which ? 10 : -10 - MSG_BTN_W) : MSG_X + (MSG_W - MSG_BTN_W) / 2;
+    int x = MSG_X + (two ? (which ? 180 : 88) : 134);
+    memset(&r, 0, sizeof(r));
     r.left = (i16)x;
-    r.top = (i16)(MSG_Y + MSG_H - MSG_BTN_H - 16);
+    r.top = (i16)(MSG_Y + 95);
     r.right = (i16)(x + MSG_BTN_W);
     r.bottom = (i16)(r.top + MSG_BTN_H);
     return r;
@@ -3066,34 +3078,71 @@ static void fill_box(explorer *e, int x0, int y0, int x1, int y1, u32 c)
             e->fb[y * SCREEN_W + x] = c;
 }
 
+/* The box clip's picture now, a new frame every 200 ms. */
+static const xf_image *msg_box_frame(explorer *e)
+{
+    u32 t;
+    if (e->msg_mov_state == 0) {
+        vc_asset_ref a;
+        char path[1024];
+        int j;
+        e->msg_mov_state = -1;
+        if (vc_read_asset_ref(&e->g->db, MSG_BOX, &a) == 0)
+            for (j = 0; j < a.entry_count && e->msg_mov_state < 0; j++)
+                if (resolve_media(e, a.entries[j].path, path, sizeof(path)) == 0 && xf_mov_open(&e->msg_mov, path) == 0) {
+                    const xf_mov_track *tr = xf_mov_find(&e->msg_mov, XF_TRACK_VIDEO);
+                    if (tr && tr->width && tr->height && tr->timescale &&
+                        (e->msg_frame.pixels = calloc((size_t)tr->width * tr->height, 4))) {
+                        e->msg_frame.width = tr->width;
+                        e->msg_frame.height = tr->height;
+                        e->msg_len_ms = XF_MAX((u32)((u64)tr->duration * 1000 / tr->timescale), 1);
+                        e->msg_frame_ms = ~0u;
+                        e->msg_mov_state = 1;
+                    } else
+                        xf_mov_close(&e->msg_mov);
+                }
+    }
+    if (e->msg_mov_state != 1)
+        return NULL;
+    t = plat_ticks_ms() % e->msg_len_ms / 200 * 200;
+    if (t != e->msg_frame_ms) {
+        e->msg_frame_ms = t;
+        xf_movie_frame_at(&e->msg_mov, t, e->msg_frame.pixels, e->msg_frame.width, e->msg_frame.height);
+    }
+    return &e->msg_frame;
+}
+
 static void draw_message(explorer *e, int mx, int my)
 {
-    static const char *labels[2][2] = { { "OK", "" }, { "Yes", "No" } };
+    static const u32 pictures[3] = { 72702, 72700, 72698 }; /* OK, Yes, No */
     xf_surface s = screen_surface(e);
-    vc_region frame;
     const xf_font *f = e->have_card_font ? &e->card_font : &e->font;
+    const xf_image *box;
     char text[300];
     int two = e->g->ask_action != GAME_ASK_OK, i;
+    (void)mx;
+    (void)my;
     if (!e->g->ask || !e->have_font)
         return;
-    memset(&frame, 0, sizeof(frame));
-    frame.left = MSG_X;
-    frame.top = MSG_Y;
-    frame.right = MSG_X + MSG_W;
-    frame.bottom = MSG_Y + MSG_H;
+    if (!e->msg_btn_tried) {
+        e->msg_btn_tried = 1;
+        for (i = 0; i < 3; i++)
+            load_asset_image(e, pictures[i], &e->msg_btn[i]);
+    }
     /* the engine strings end without their question mark */
     snprintf(text, sizeof(text), "%s%s", game_message_text(e->g), two ? "?" : "");
-    fill_box(e, MSG_X, MSG_Y, MSG_X + MSG_W, MSG_Y + MSG_H, 0xFFFFFF);
-    frame_rect(e, &frame, 0x000000);
-    xf_text_draw_wrapped(&s, f, 16, SCREEN_W / 2, MSG_Y + 36, MSG_W - 40, text, 0x000000, 0xFFFFFF);
+    if ((box = msg_box_frame(e)))
+        blit_keyed(e, box, MSG_X, MSG_Y);
+    else
+        fill_box(e, MSG_X, MSG_Y, MSG_X + MSG_W, MSG_Y + MSG_H, 0x3C8CC8);
+    xf_text_draw_wrapped(&s, f, 15, MSG_X + 12 + 315 / 2, MSG_Y + 37 + 15, 315, text, 0x000000, 0x000000);
     for (i = 0; i < (two ? 2 : 1); i++) {
         vc_region r = msg_button(e, i);
-        int hot = msg_button_at(e, mx, my) == i;
-        const char *l = labels[two][i];
-        fill_box(e, r.left, r.top, r.right, r.bottom, hot ? 0x000000 : 0xFFFFFF);
-        frame_rect(e, &r, 0x000000);
-        xf_text_draw(&s, f, 16, (r.left + r.right - xf_text_width(f, 16, l, strlen(l))) / 2, r.bottom - 8, l,
-                     strlen(l), hot ? 0xFFFFFF : 0x000000);
+        const xf_image *b = &e->msg_btn[two ? 1 + i : 0];
+        if (b->pixels)
+            blit_keyed(e, b, r.left, r.top);
+        else
+            frame_rect(e, &r, 0x000000);
     }
 }
 
@@ -4740,6 +4789,12 @@ int xf_explore(const char *data_dir, const char *const *media_dirs, u32 start_vi
         xf_font_free(&e->jrn_font);
     if (e->have_caption_font)
         xf_font_free(&e->caption_font);
+    if (e->msg_mov_state == 1)
+        xf_mov_close(&e->msg_mov);
+    free(e->msg_frame.pixels);
+    free(e->msg_btn[0].pixels);
+    free(e->msg_btn[1].pixels);
+    free(e->msg_btn[2].pixels);
     if (e->have_cjk_font)
         xf_font_free(&e->cjk_font);
     game_close(e->g);

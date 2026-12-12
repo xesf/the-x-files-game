@@ -870,7 +870,15 @@ Our saves go to the platform's save folder (`plat_save_dir`), or to
 | DOS | `SAVES` beside the game |
 
 The engine's questions (no slot name, overwrite a slot, try again) come
-from `xfilese.dll` and show in a message box.
+from `xfilese.dll`. They show in the engine's own dialog box (0x507E00),
+not a Windows message box. The box is the looping clip
+`systemBOXmovie.mov` (54200, 340×140), centred on the screen at
+(150, 170). The text is Courier New 15, black, in a 315×85 area at
+(12, 37) inside the box, with a question mark added to a question. The
+buttons are 72×26 pictures at y 95 inside the box: OK (`SysOk`, 72702)
+at x 134, or Yes (`SysYes`, 72700) at x 88 and No (`SysNo`, 72698) at
+x 180. Three-button boxes put them at 42, 134 and 226; the game does
+not use them.
 
 The isolation chamber in the secret base reports its doors and power
 through `IsoChamberStat(door A, door B, power, eight outputs)` (0x4B6850),
@@ -907,8 +915,6 @@ view's media. It is off by default.
 - The question text colour and spacing in the box are estimates.
 - The position of the inventory bar comes from the help texts, not
   from the engine code.
-- The original shows its questions in a system message box; ours is
-  drawn in the game screen.
 - The original names each save file after its slot name; ours uses
   `slot1.xfs` to `slot3.xfs`, with the name inside.
 
