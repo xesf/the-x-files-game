@@ -80,6 +80,9 @@ void plat_set_pointer(int x, int y);
  * later as key presses, `clear` backspaces first (to replace the field's
  * text), then the text. Returns 0 where there is no such keyboard. */
 int plat_text_input(const char *title, const char *initial, int password, int clear);
+/* The text field is done (it lost the focus, or its screen closed): an
+ * on-screen keyboard still up closes. */
+void plat_text_done(void);
 
 /* Shows or hides the system pointer over the window (the game draws its
  * own cursors). */

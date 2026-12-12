@@ -337,6 +337,10 @@ int plat_text_input(const char *title, const char *initial, int password, int cl
     return 1;
 }
 
+void plat_text_done(void)
+{
+}
+
 /* The input is read once each time the queue runs dry, and the next call
  * then says there is nothing more: a stick held over keeps adding pointer
  * moves, and the engine's `while (plat_poll(...))` would never get to draw

@@ -390,6 +390,10 @@ int plat_text_input(const char *title, const char *initial, int password, int cl
     return 0; /* a physical keyboard types into the field */
 }
 
+void plat_text_done(void)
+{
+}
+
 void plat_set_pointer(int x, int y)
 {
     (void)x;

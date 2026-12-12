@@ -141,6 +141,7 @@ typedef struct {
     /* the clip playing */
     xf_player player;
     int playing;          /* a clip, or the location card alone, is on screen */
+    u32 text_field;       /* the field ask_text opened a keyboard for */
     int have_clip;
     int card_active;
     int prefer_dvd;       /* DVD clips before QuickTime ones (not on the Vita) */
@@ -2903,7 +2904,9 @@ static void draw(explorer *e, int mx, int my)
         memset(e->fb, 0, sizeof(e->scene_fb));
     }
     refresh_icons(e);
-    if (e->playing) {
+    /* Save, Load, Options or Help, opened from the menu over a clip: the
+     * clip waits, and the screen shows instead of it */
+    if (e->playing && !(e->from_menu && g->iface_count)) {
         const u32 *f = e->have_clip ? xf_player_frame(&e->player) : NULL;
         const char *sub = e->have_clip && game_pref(e->g, 2573) ? xf_player_subtitle(&e->player) : NULL; /* Pref_bClosedCaptioning */
         int cx = PICTURE_X, cy = PICTURE_Y, cw = PICTURE_W, ch = PICTURE_H;
@@ -3625,9 +3628,12 @@ static void prof_frame(void)
     g_prof.since = now;
 }
 
+static void end_text(explorer *e);
+
 static void present_frame(explorer *e)
 {
     int ow, oh;
+    end_text(e);
     plat_output_size(&ow, &oh);
     while ((long)ow * oh > OUT_MAX_PIXELS) {
         ow = ow * 3 / 4;
@@ -3884,22 +3890,35 @@ static int nav_key(explorer *e, const plat_event *ev)
     return 0;
 }
 
-/* A click put the focus on a text field: where there is no keyboard
- * (the Vita), the system's on-screen one opens, its text replacing the
- * field's. */
-static void ask_text(explorer *e, u32 clicked)
+/* A click put the focus on a text field, or clicked the field that has
+ * it: where there is no keyboard (the Vita, Android), the system's
+ * on-screen one opens. On the Save screen the click lands on a slot's
+ * name or highlight while the slot itself takes the focus. */
+static void ask_text(explorer *e, u32 clicked, u32 old_focus)
 {
     game *g = e->g;
+    u32 field = g->focus_item;
     char buf[64];
     const char *text;
-    int secret;
-    if (!clicked || clicked != g->focus_item || !g->iface_count)
+    int secret, slot = g->slot_mode == 'S' && ((clicked >= 82553 && clicked <= 82558) || clicked == 83314);
+    if (!clicked || !field || !g->iface_count || (clicked != field && field == old_focus && !slot))
         return;
-    secret = game_item_secret(g, clicked);
-    text = g->slot_mode == 'S' ? g->slot_names[g->slot] : game_item_text(g, clicked, buf, sizeof(buf));
+    secret = game_item_secret(g, field);
+    text = g->slot_mode == 'S' ? g->slot_names[g->slot] : game_item_text(g, field, buf, sizeof(buf));
     if (!text)
         text = "";
     plat_text_input("The X-Files", secret ? "" : text, secret, (int)strlen(text));
+    e->text_field = field;
+}
+
+/* Closes an on-screen keyboard once its field lost the focus or its
+ * screen closed (Cancel, Save, the login accepted). */
+static void end_text(explorer *e)
+{
+    if (e->text_field && (!e->g->iface_count || e->g->focus_item != e->text_field)) {
+        plat_text_done();
+        e->text_field = 0;
+    }
 }
 
 /* A game font: FONT.TTR as shipped, or FONT.TTF as the English CD
@@ -4065,7 +4084,7 @@ static void handle_event(explorer *e, plat_event ev)
         game_set_screen_wide(e->g, e->wide_pref);
         xf_info("screen: %s", e->wide_pref ? "wide" : "original");
     }
-    else if (ev.type == PLAT_EV_KEY_DOWN && !e->playing && e->g->iface_count && ev.key &&
+    else if (ev.type == PLAT_EV_KEY_DOWN && (!e->playing || e->from_menu) && e->g->iface_count && ev.key &&
              (ev.key < 0x100) && !(ev.mods & (PLAT_MOD_CTRL | PLAT_MOD_CMD))) {
         /* Typing into a layout's text field (login, ING search). */
         int key = ev.key;
@@ -4133,18 +4152,20 @@ static void handle_event(explorer *e, plat_event ev)
                 game_hover(e->g, e->mx, e->my);
             game_hover_inventory(e->g, inv >= 0 ? e->inv_ids[inv] : 0, inv >= e->inv_items);
         }
-    } else if (e->playing && ev.type == PLAT_EV_MOUSE_DOWN && icon_at(e, ev.x, ev.y) >= 0) {
+    /* While Options, Help, Save or Load, opened from the menu, hold the
+     * clip, clicks and keys are theirs. */
+    } else if (e->playing && !e->from_menu && ev.type == PLAT_EV_MOUSE_DOWN && icon_at(e, ev.x, ev.y) >= 0) {
         /* An emotion icon answers at once: the clip ends first. */
         u32 icon = e->icon_ids[icon_at(e, ev.x, ev.y)];
         finish_media(e);
         game_click_icon(e->g, icon);
-    } else if (e->playing && e->have_clip && ev.type == PLAT_EV_MOUSE_DOWN && ev.button == PLAT_MOUSE_LEFT &&
+    } else if (e->playing && !e->from_menu && e->have_clip && ev.type == PLAT_EV_MOUSE_DOWN && ev.button == PLAT_MOUSE_LEFT &&
                clip_shot(e, ev.x, ev.y)) {
         stop_media(e); /* a shot: the clip ends without its end triggers */
-    } else if (e->playing && e->in_menu != -1 && ev.type == PLAT_EV_MOUSE_DOWN && ev.button == PLAT_MOUSE_LEFT &&
+    } else if (e->playing && !e->from_menu && e->in_menu != -1 && ev.type == PLAT_EV_MOUSE_DOWN && ev.button == PLAT_MOUSE_LEFT &&
                inv_hit(e, ev.x, ev.y) >= 0) {
         inv_click(e, inv_hit(e, ev.x, ev.y)); /* the inventory during a clip: it goes on */
-    } else if (e->playing && (ev.type == PLAT_EV_MOUSE_DOWN || ev.type == PLAT_EV_KEY_DOWN)) {
+    } else if (e->playing && !e->from_menu && (ev.type == PLAT_EV_MOUSE_DOWN || ev.type == PLAT_EV_KEY_DOWN)) {
         /* Pref_bSkipClips: "Right/Command + Click to Skip Video Clip".
          * The opening titles skip with any click or key. The location
          * card cannot be skipped. */
@@ -4168,9 +4189,9 @@ static void handle_event(explorer *e, plat_event ev)
         } else if (it) {
             if (it->id == 49749 || it->id == 49750 || it->id == 49751)
                 e->lang_panel = 0; /* another tab */
-            u32 clicked = it->id;
+            u32 clicked = it->id, focus = e->g->focus_item;
             game_click(e->g, ev.x, ev.y);
-            ask_text(e, clicked);
+            ask_text(e, clicked, focus);
         }
         else if (idea_at(e, ev.x, ev.y) >= 0)
             game_ask(e->g, e->idea_convs[idea_at(e, ev.x, ev.y)]); /* an idea: ask about it */

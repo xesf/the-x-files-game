@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 xesf */
-/* Android backend (NDK): a NativeActivity through android_native_app_glue,
- * with no Java code of its own.
+/* Android backend (NDK): a NativeActivity through android_native_app_glue.
+ * Its only Java is XFilesActivity (platforms/android/java), the
+ * NativeActivity with a view for the on-screen keyboard to type into.
  *
  *   Video     The frame is copied 1:1 into a window buffer of the frame's
  *             height (or width) with the screen's proportions, the rest
@@ -177,10 +178,29 @@ static int key_char(int32_t device, int32_t code, int32_t meta)
     return c;
 }
 
+/* Shows or hides the on-screen keyboard: XFilesActivity.showKeyboard
+ * (platforms/android/java), whose view turns what is typed into key
+ * presses. */
+static void soft_keyboard(int show)
+{
+    JavaVM *vm = g_app->activity->vm;
+    jobject act = g_app->activity->clazz;
+    JNIEnv *env;
+    jmethodID m;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK &&
+        (*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK)
+        return;
+    m = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, act), "showKeyboard", "(Z)V");
+    if (m)
+        (*env)->CallVoidMethod(env, act, m, (jboolean)(show != 0));
+    if ((*env)->ExceptionCheck(env))
+        (*env)->ExceptionClear(env);
+}
+
 static void hide_soft_keyboard(void)
 {
     if (g_soft_keyboard)
-        ANativeActivity_hideSoftInput(g_app->activity, 0);
+        soft_keyboard(0);
     g_soft_keyboard = 0;
 }
 
@@ -569,10 +589,15 @@ int plat_text_input(const char *title, const char *initial, int password, int cl
     (void)password;
     (void)clear;
     if (AConfiguration_getKeyboard(g_app->config) != ACONFIGURATION_KEYBOARD_QWERTY) {
-        ANativeActivity_showSoftInput(g_app->activity, ANATIVEACTIVITY_SHOW_SOFT_INPUT_FORCED);
+        soft_keyboard(1);
         g_soft_keyboard = 1;
     }
     return 0;
+}
+
+void plat_text_done(void)
+{
+    hide_soft_keyboard();
 }
 
 /* --- Sound ----------------------------------------------------------------- */
