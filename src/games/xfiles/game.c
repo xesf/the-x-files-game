@@ -157,8 +157,10 @@ static void build_spots(game *g)
         memcpy(old, g->spots, sizeof(g->spots[0]) * (size_t)n);
         g->spot_count = 0;
         if (g->view && vc_read_view(&g->db, g->view, &v) == 0) {
-            add_spots(g, v.navs, SPOT_NAV);
-            add_spots(g, v.explorables, SPOT_EXPLORE);
+            if (g->blast_view != g->view) { /* AlienBlast ended them */
+                add_spots(g, v.navs, SPOT_NAV);
+                add_spots(g, v.explorables, SPOT_EXPLORE);
+            }
             add_spots(g, v.characters, SPOT_CHARACTER);
         }
         for (i = 0; i < n; i++)
@@ -334,6 +336,7 @@ int game_enter_view(game *g, u32 id)
         xf_warn("game: %u is not a view", id);
         return -1;
     }
+    g->blast_view = 0; /* a view built again has its moves and objects */
     /* Kinds 8 and 9 are entering and leaving (see scene-graph.md). Leave
      * from the inside out, enter from the outside in. */
     {
@@ -4250,6 +4253,7 @@ static int host_call_function(void *user, const vc_action *a)
      * over 2 seconds. */
     if (strcmp(name, "FadeToBlack") == 0) {
         g->fade_serial++;
+        g->fade_color = 0;
         return 1;
     }
     /* 0x48A2B0 fn_FadeBack(on): the Help screen's parts call it on
@@ -4405,11 +4409,17 @@ static int host_call_function(void *user, const vc_action *a)
         }
         return 1;
     }
-    /* 0x4B5780 fn_AlienBlast(n) -> 0x50C6B0: while the alien's blast plays,
-     * moves already queued are dropped and two screen layers hide; the
-     * argument is not used. */
+    /* 0x4B5780 fn_AlienBlast(n) -> 0x50C6B0, at the start of Blast.amv:
+     * moves already queued are dropped, the view's moves (runtime kind 5)
+     * and objects (kind 20) end, and 0x4A89A0 fades the screen to white
+     * (colour 0), which stays until a view is built again. The argument
+     * is not used. */
     if (strcmp(name, "AlienBlast") == 0) {
         g->pending_view = 0;
+        g->blast_view = g->view;
+        g->fade_serial++;
+        g->fade_color = 0xFFFFFF;
+        build_spots(g);
         return 1;
     }
     /* 0x4BBE30 fn_RollOnEvKit(item, on) -> 0x49FDB0: with the pointer on

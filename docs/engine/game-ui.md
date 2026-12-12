@@ -756,26 +756,27 @@ last scene. Nothing runs after it. When the variable is set (a death) and
 (engine string 39). Yes goes back to the checkpoint; otherwise the game
 returns to the main menu.
 
-## Keyboard shortcuts of the exe (not in our engine yet)
+## Alt shortcuts
 
-`app_key_shortcuts` (0x46BAE0) handles keys `0` to `X` through a byte
-table at 0x46C040. It runs from `app_on_key` (0x46BAC0, a vtable slot
-at 0x657864) only when that call's fourth argument is set; what sets it
-is not traced yet, so our engine does not offer these keys.
+The window procedure (0x43ECD0) sends `WM_SYSKEYDOWN`, a key pressed
+with Alt, to `app_on_key` (0x46BAC0), which runs `app_key_shortcuts`
+(0x46BAE0) with a byte table at 0x46C040. Any player can use them; a
+held key repeats. Only the AI icon shows a change at once. Our engine
+takes Alt (Option on a Mac) the same way.
 
 | Key | What it does |
 |---|---|
-| `0` to `9` | Sets the game volume (0x4E4A70) to a ninth of the range per step |
-| `A` | Toggles Artificial Intuition |
-| `M` | Toggles Subliminal Messages |
-| `R` | Toggles Rollover Text |
-| `T` | Toggles Transitions |
-| `V` | Toggles High Quality Video |
-| `P` | Pauses or resumes the game's media (app +0xE4) |
-| `L` | Calls 0x4AF640 on app +0x100 (not identified) |
-| `X` | Resets several display objects (not identified) |
-| `F`, `H`, `I`, `J` | Only with Shift and Alt held: developer switches |
-| `S` | Nothing |
+| Alt+`0` to Alt+`9` | The game volume (`Pref_iVolumeGame`, 979): the digit times 11, then every live sound takes it (0x469850) |
+| Alt+`A` | Toggles Artificial Intuition (873) |
+| Alt+`M` | Toggles Subliminal Messages (985) |
+| Alt+`R` | Toggles Rollover Text (982) |
+| Alt+`T` | Toggles Transitions (986) |
+| Alt+`V` | Toggles High Quality Video (4210) |
+| Alt+`P` | Pauses or resumes the game's clips, sounds and timers (0x4E02B0) |
+| Alt+`X` | Quits, as the main menu's Quit (0x42A680 mode 4) |
+| Alt+`S` | 0x42A680 mode 0: a save without the save-on-exit question; not traced further, not in our engine |
+| Alt+`L` | Calls an empty function (0x4AF640) |
+| Shift+Alt+`F`, `H`, `I`, `J` | Developer switches: a display list flag, a display object, a message box with the node and uber variables, stopping the credits. Not in our engine |
 
 ## Keyboard and d-pad
 
@@ -860,6 +861,14 @@ which sets one output for each combination.
 
 `FadeToBlack(event)` (0x4B6140) fades the screen to black over 2
 seconds; the explorer keeps it black until the view changes.
+
+`AlienBlast` (0x4B5780 → 0x50C6B0) runs as the alien's blast sound
+(Blast.amv) starts in the secret base, before the game-over clip. It
+drops moves already queued, ends the view's moves and objects so the
+view takes no more clicks, and fades the screen to white with the
+routine `FadeToBlack` uses (0x4A89A0, colour 0); the white stays until
+a view is built again. Our fade lasts 2 seconds, as for `FadeToBlack`;
+the original's constants (500 and 1000 ms) are not mapped to a time yet.
 `FadeBack(on)` (0x48A2B0) shows or hides a set of screen layers through
 0x40BC30; the explorer dims the screen behind the Help screen's parts.
 
@@ -882,9 +891,6 @@ view's media. It is off by default.
   drawn in the game screen.
 - The original names each save file after its slot name; ours uses
   `slot1.xfs` to `slot3.xfs`, with the name inside.
-- `AlienBlast` does not hide the two screen layers.
-- The exe's keyboard shortcuts (`0` to `9`, `A`, `M`, `P`...) are not
-  offered.
 - The suicide note uses Courier: the ZonkersHand font is not in the
   game data.
 

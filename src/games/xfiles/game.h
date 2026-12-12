@@ -194,7 +194,9 @@ typedef struct {
      * the database opens instead of scanning all 66,000 objects. */
     u32 all_icons[128], all_inventory[128], all_evidence[128];
     int all_icon_count, all_inventory_count, all_evidence_count;
-    u32 fade_serial;                  /* changes on FadeToBlack */
+    u32 fade_serial;                  /* changes on FadeToBlack and AlienBlast */
+    u32 fade_color;                   /* 0 black (FadeToBlack), 0xFFFFFF white (AlienBlast) */
+    u32 blast_view;                   /* AlienBlast: this view lost its moves and objects */
     char data_dir[512];      /* the release whose database runs */
     char root_dir[512];      /* the folder given: data_dir, or the one holding the language folders */
     xf_langs langs;          /* language folders (src/core/xf_lang.h); count 0: one release */

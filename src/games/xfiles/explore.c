@@ -2673,10 +2673,11 @@ static void draw_darkness(explorer *e, int mx, int my)
 }
 
 /* FadeToBlack: the picture goes black over 2 seconds and stays black
- * until the view changes. */
+ * until the view changes; AlienBlast does the same in white. */
 static void draw_fade(explorer *e)
 {
-    u32 now = plat_ticks_ms(), k;
+    u32 now = plat_ticks_ms(), k, col = e->g->fade_color;
+    u32 cr = (col >> 16) & 0xFF, cg = (col >> 8) & 0xFF, cb = col & 0xFF;
     int x, y;
     if (e->fade_serial != e->g->fade_serial) {
         e->fade_serial = e->g->fade_serial;
@@ -2693,8 +2694,9 @@ static void draw_fade(explorer *e)
     for (y = PICTURE_Y; y < PICTURE_Y + PICTURE_H; y++)
         for (x = PICTURE_X; x < PICTURE_X + PICTURE_W; x++) {
             u32 c = e->fb[y * SCREEN_W + x];
-            e->fb[y * SCREEN_W + x] = (((c >> 16) & 0xFF) * k / 255) << 16 | (((c >> 8) & 0xFF) * k / 255) << 8 |
-                                      ((c & 0xFF) * k / 255);
+            e->fb[y * SCREEN_W + x] = ((((c >> 16) & 0xFF) * k + cr * (255 - k)) / 255) << 16 |
+                                      ((((c >> 8) & 0xFF) * k + cg * (255 - k)) / 255) << 8 |
+                                      (((c & 0xFF) * k + cb * (255 - k)) / 255);
         }
 }
 
