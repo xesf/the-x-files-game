@@ -257,6 +257,8 @@ typedef struct {
     /* the view picture: still and moving media */
     u32 picture[PICTURE_W * PICTURE_H];
     int have_picture;
+    u32 picture_asset;            /* the still's media, for the camera */
+    int picture_src_w, picture_src_h; /* the still's size in its movie */
     u32 shown_view;
     u32 view_media[32];
     int view_media_count;
@@ -501,6 +503,7 @@ static void load_picture(explorer *e)
 {
     int i, j, pass, have_full = 0;
     e->have_picture = 0;
+    e->picture_asset = 0;
     close_anims(e);
     e->shown_view = e->g->view;
     e->view_media_count = game_view_media(e->g, e->view_media, 32);
@@ -519,7 +522,11 @@ static void load_picture(explorer *e)
                 if (a.kind & 0x40) {
                     if (!e->have_picture && open_nav_file(e, m->path) == 0 &&
                         xf_movie_frame_at(&e->nav, m->start, e->picture, PICTURE_W, PICTURE_H) == 0) {
+                        const xf_mov_track *t = xf_mov_find(&e->nav, XF_TRACK_VIDEO);
                         e->have_picture = done = 1;
+                        e->picture_asset = e->view_media[i];
+                        e->picture_src_w = t && t->width ? t->width : PICTURE_W;
+                        e->picture_src_h = t && t->height ? t->height : PICTURE_H;
                         snprintf(e->label, sizeof(e->label), "view %u  disc %d  %s", e->g->view, m->disc,
                                  a.logical);
                     }
@@ -2485,6 +2492,7 @@ static void draw_card(explorer *e, int clip_x, int clip_y, int clip_w, int clip_
 #define TOOL_MASK_BINOCULARS 34753
 #define TOOL_SOUND_GUN 34743
 #define TOOL_SOUND_SHUTTER 34747
+#define TOOL_SOUND_DEAD_SHUTTER 57104 /* DeadShtr.amv: the camera is full */
 
 static int tool_in_hand(explorer *e)
 {
@@ -2533,6 +2541,64 @@ static u32 shade(u32 c, int k)
 {
     return (u32)(((c >> 16) & 0xFF) * k / 255) << 16 | (u32)(((c >> 8) & 0xFF) * k / 255) << 8 |
            (u32)((c & 0xFF) * k / 255);
+}
+
+/* The viewfinder's rectangle on the screen with the pointer at (mx, my),
+ * inside the picture. Without its picture, a quarter of the picture. */
+static void viewfinder_rect(explorer *e, int mx, int my, int r[4])
+{
+    const xf_image *m = tool_mask(e, TOOL_CAMERA);
+    int w = m ? m->width : PICTURE_W / 4, h = m ? m->height : PICTURE_H / 2;
+    r[0] = XF_MAX(mx - w / 2, PICTURE_X);
+    r[1] = XF_MAX(my - h / 2, PICTURE_Y);
+    r[2] = XF_MIN(mx - w / 2 + w, PICTURE_X + PICTURE_W);
+    r[3] = XF_MIN(my - h / 2 + h, PICTURE_Y + PICTURE_H);
+}
+
+/* 0x4DED80: the photo is of the media under the pointer: a moving
+ * picture of the view, the topmost first, or else the view's still. Its
+ * frame is the part under the viewfinder, in the media's pixels. */
+static void camera_snap(explorer *e, int mx, int my)
+{
+    game_photo_frame f;
+    int r[4], i;
+    viewfinder_rect(e, mx, my, r);
+    for (i = e->anim_count - 1; i >= 0; i--) {
+        const view_anim *an = &e->anims[i];
+        const xf_video *vd = anim_video(an);
+        int w = XF_MIN(vd->width, PICTURE_W), h = XF_MIN(vd->height, PICTURE_H);
+        int x0 = PICTURE_X + (PICTURE_W - w) / 2, y0 = PICTURE_Y + (PICTURE_H - h) / 2;
+        u32 t = an->use_player ? an->player.now_ms : plat_ticks_ms() - an->started;
+        if (!an->asset || !vd->frame || mx < x0 || my < y0 || mx >= x0 + w || my >= y0 + h)
+            continue;
+        t = an->loop && an->length_ms ? t % an->length_ms : XF_MIN(t, an->length_ms ? an->length_ms - 1 : 0);
+        f.time_ms = an->start_ms + t;
+        f.left = (i16)XF_MAX(r[0] - x0, 0);
+        f.top = (i16)XF_MAX(r[1] - y0, 0);
+        f.right = (i16)XF_MIN(r[2] - x0, w);
+        f.bottom = (i16)XF_MIN(r[3] - y0, h);
+        game_take_photo(e->g, an->asset, &f);
+        return;
+    }
+    if (!e->have_picture || !e->picture_asset)
+        return;
+    f.time_ms = 0; /* the still: the media's own frame */
+    f.left = (i16)((r[0] - PICTURE_X) * e->picture_src_w / PICTURE_W);
+    f.top = (i16)((r[1] - PICTURE_Y) * e->picture_src_h / PICTURE_H);
+    f.right = (i16)((r[2] - PICTURE_X) * e->picture_src_w / PICTURE_W);
+    f.bottom = (i16)((r[3] - PICTURE_Y) * e->picture_src_h / PICTURE_H);
+    game_take_photo(e->g, e->picture_asset, &f);
+}
+
+/* 0x4DE240: the shutter clicks (0x4DEC30: Camera.amv, or DeadShtr.amv
+ * when the camera holds 24 photos) and, under 24, a photo is taken; the
+ * click then goes to the view's hotspots. */
+static void camera_click(explorer *e, int mx, int my)
+{
+    int full = game_photos_left(e->g) <= 0;
+    game_play_effect(e->g, full ? TOOL_SOUND_DEAD_SHUTTER : TOOL_SOUND_SHUTTER);
+    if (!full)
+        camera_snap(e, mx, my);
 }
 
 /* SetFLightProps mode 2 darkens the view (FLight_darken, 0x49EA10: the
@@ -3978,12 +4044,14 @@ static void handle_event(explorer *e, plat_event ev)
         else {
             u32 was = e->g->talking;
             int tool = tool_in_hand(e);
-            /* the gun fires and the camera's shutter clicks over the view
-             * (gun.amv and Camera.amv, 0x41AEA0); a hotspot that reacts
-             * to the tool runs its triggers as usual */
-            if (!e->g->iface_count && ev.y >= PICTURE_Y && ev.y < PICTURE_Y + PICTURE_H &&
-                (tool == TOOL_GUN || tool == TOOL_CAMERA))
-                game_play_effect(e->g, tool == TOOL_GUN ? TOOL_SOUND_GUN : TOOL_SOUND_SHUTTER);
+            /* the gun fires over the view (gun.amv, 0x41AEA0) and the
+             * camera takes a photo; a hotspot that reacts to the tool
+             * runs its triggers as usual */
+            if (!e->g->iface_count && ev.y >= PICTURE_Y && ev.y < PICTURE_Y + PICTURE_H && tool == TOOL_GUN)
+                game_play_effect(e->g, TOOL_SOUND_GUN);
+            else if (!e->g->iface_count && ev.y >= PICTURE_Y && ev.y < PICTURE_Y + PICTURE_H &&
+                     tool == TOOL_CAMERA)
+                camera_click(e, ev.x, ev.y);
             /* the scene's hotspots take the click: their triggers check
              * what is in hand (a shot opens a picture); aiming the gun or
              * the camera does not walk away through a move */
