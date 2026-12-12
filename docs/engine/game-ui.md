@@ -216,9 +216,20 @@ A click on the view with the camera in hand (0x4DE240):
 
 A scene can also take a photo itself: `TakePhoto(media)` (0x4BCCC0),
 through `Camera_take_photo` (0x4D8FE0), keeps a 300×240 photo of the
-whole media. The data calls it once, in the clip of the car's licence
-plate at the warehouse. `SelectInv(item)` puts an item in hand without
-running its click list: that clip uses it to give the camera back.
+whole media. The data calls it once: the licence plate of the car at
+the warehouse.
+
+The plate is taken by clicking the camera in the inventory, not by
+aiming at the car. Entering the car's view (3109) sets
+`iCurrViewSpecial` to `iCurrViewRailYard8243` and starts a 10-second
+timer. While they match, the camera's click list plays "Willmore takes
+photo of NSA men" (23478) and calls `TakePhoto(79662)`, the plate
+picture `nsaPLATE.pic`. When the timer runs out first, "NSA men drive
+away" (23486) plays and the chance is gone. The end of the photo clip
+calls `DeselectInv` and `SelectInv(item)`, which puts an item in hand
+without running its click list, to give the camera back. A click on the
+car with the camera already in hand takes an ordinary photo only: a
+1998 save holds one of the car driving away (23486).
 
 ## Evidence
 
