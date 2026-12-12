@@ -51,3 +51,13 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/src" -w /src vitasdk/vitasdk:latest \
             sh -c 'git config --global --add safe.directory /src && make vita'
+
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sh platforms/android/build.sh

@@ -14,7 +14,8 @@ drawn like the original yet. See
 ## Running a release
 
 Each GitHub release has a package for macOS, Linux (desktop, Steam Deck
-and Steam Machine), Windows, Windows 9x, DOS and the PlayStation Vita.
+and Steam Machine), Windows, Windows 9x, DOS, the PlayStation Vita and
+Android.
 
 1. Download the package for your system and unpack it.
 2. Copy the files of your installed game into a folder named `game`
@@ -25,6 +26,9 @@ and Steam Machine), Windows, Windows 9x, DOS and the PlayStation Vita.
    game folder. On the Vita, copy the game files to `ux0:data/xfiles`. The
    DVD edition's `vob` folder plays too: keep it inside the game folder.
    Under DOS, pass the folder: `XFILES --explore C:\XFILES 0 1`.
+   On Android, install the APK, start it once, then copy the game files
+   to `Android/data/io.github.xesf.xfiles/files/game/` on the device's
+   storage.
 3. Start the program. The macOS app is not signed: the first time, open
    it with Control-click > Open.
 

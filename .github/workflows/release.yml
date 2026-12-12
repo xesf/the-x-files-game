@@ -108,8 +108,44 @@ jobs:
           name: vita
           path: xfiles-${{ github.ref_name }}-vita.vpk
 
+  # The runner image's Android SDK has the NDK, build-tools, platforms and
+  # CMake that build.sh needs. A release key comes from three secrets:
+  # ANDROID_KEYSTORE_BASE64 (the keystore file, base64), ANDROID_KEYSTORE_PASS
+  # and ANDROID_KEY_ALIAS. Without them (forks) the APK is signed with a
+  # throwaway debug key, and it cannot update an earlier install.
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.keystore"
+            export ANDROID_KEYSTORE_PASS="$KEYSTORE_PASS" ANDROID_KEY_ALIAS="$KEY_ALIAS"
+          else
+            echo "::warning::No release key: the APK is signed with a debug key"
+          fi
+          sh platforms/android/build.sh "$GITHUB_REF_NAME"
+          rm -f "$RUNNER_TEMP/release.keystore"
+          cp build/android/xfiles.apk xfiles-${GITHUB_REF_NAME}-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: xfiles-${{ github.ref_name }}-android.apk
+
   publish:
-    needs: [macos, linux, windows, watcom, vita]
+    needs: [macos, linux, windows, watcom, vita, android]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
@@ -123,7 +159,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
-            --notes "Engine builds for macOS, Linux (desktop, Steam Deck), Windows, Windows 9x, DOS and PlayStation Vita. You need your own copy of The X-Files Game; see the README for where each build looks for the game files."
+            --notes "Engine builds for macOS, Linux (desktop, Steam Deck), Windows, Windows 9x, DOS, PlayStation Vita and Android. You need your own copy of The X-Files Game; see the README for where each build looks for the game files."
       # VitaDB copies the VPK from the release just published. The secret comes from the
       # app's VitaDB page; without it (forks) the step does nothing. VitaDB's server
       # sometimes cannot reach GitHub, so a failure here leaves the release published and

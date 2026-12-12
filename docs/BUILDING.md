@@ -134,7 +134,12 @@ make dist VERSION=v0.1.0  # with an explicit version
 `make dist` builds the engine for Apple silicon and Intel, merges the two
 with `lipo`, and packs `X-Files.app`, `xftool`, `README.md` and `LICENSE`.
 It never packs game files. Pushing a tag that starts with `v` makes the
-`release` workflow build the same zip and publish it as a GitHub release.
+`release` workflow build the same zip and publish it as a GitHub release. It
+builds the other platforms' packages too, the Android APK included. The
+APK is signed with the release key in the repository secrets
+`ANDROID_KEYSTORE_BASE64` (the keystore file in base64),
+`ANDROID_KEYSTORE_PASS` and `ANDROID_KEY_ALIAS`; without them it gets a
+throwaway debug key, and it cannot update an earlier install.
 The `build` workflow builds and runs the unit tests on every push.
 
 Without arguments, the app looks for the game in `$XF_GAME_DIR`, then in
