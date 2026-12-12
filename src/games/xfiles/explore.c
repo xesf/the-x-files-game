@@ -2657,6 +2657,16 @@ static void draw_darkness(explorer *e, int mx, int my)
                 if (c != KEY_BLUE)
                     e->fb[y * SCREEN_W + x] = c;
             }
+        /* 0x4DE9F0 writes the photos left (24 less those taken) on the
+         * camera's text object; its place and font are estimates. */
+        if (e->have_font || e->have_card_font) {
+            char left[8];
+            int r[4];
+            viewfinder_rect(e, mx, my, r);
+            snprintf(left, sizeof(left), "%d", game_photos_left(g));
+            draw_shadowed(e, e->have_card_font ? &e->card_font : &e->font, CARD_PX, r[2] - 28, r[3] - 8, left,
+                          strlen(left), 0xFFFFFF);
+        }
     }
 }
 
