@@ -188,9 +188,13 @@ with no text. For example, `XV/19650.xmv` has three text tracks:
 | 5 | pause 5550, sample 1 for 2110 | "Yeah. It's him." at 9.25 s |
 
 Tracks 4 and 5 both contain the first line at different times, and all
-text tracks are enabled with the same alternate group. Which track the
-game shows is not yet known from the engine code. The reader keeps all
-lines and tags each one with its track ID.
+text tracks are enabled with the same alternate group. The engine does
+not choose one: its loops over the tracks (0x43AA8E, 0x46AD97) treat
+every text track the same, so QuickTime draws them all, and the same
+line on two tracks shows as one, from the earlier start to the later
+end. The reader keeps all lines and tags each one with its track ID; the
+player shows the first line visible at each moment, which gives the
+same result for such repeated lines.
 
 ```sh
 xftool subs XV/19650.xmv   # print all lines as SRT
