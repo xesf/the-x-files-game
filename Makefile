@@ -146,6 +146,30 @@ vita:
 	cmake -S platforms/vita -B $(BUILD)/vita -DCMAKE_BUILD_TYPE=Release -DGAME_VERSION=$(VERSION)
 	cmake --build $(BUILD)/vita --parallel
 
+# Android: build/android/xfiles.apk (arm64-v8a, armeabi-v7a, x86_64; ABIS
+# picks fewer). Needs the Android SDK with an NDK; see docs/BUILDING.md.
+# android-install installs it on the device adb sees (ADB_SERIAL picks
+# one); android-data copies the language folders of GAME_DIR named in
+# ANDROID_LANGS to the app's game folder; android-run starts it and shows
+# its log.
+ADB := adb $(if $(ADB_SERIAL),-s $(ADB_SERIAL))
+ANDROID_GAME := /sdcard/Android/data/io.github.xesf.xfiles/files/game
+ANDROID_LANGS ?= en
+
+android:
+	sh platforms/android/build.sh $(VERSION)
+
+android-install: android
+	$(ADB) install -r $(BUILD)/android/xfiles.apk
+
+android-data:
+	$(ADB) shell mkdir -p $(ANDROID_GAME)
+	for l in $(ANDROID_LANGS); do $(ADB) push "$(GAME_DIR)/$$l" $(ANDROID_GAME)/ || exit 1; done
+
+android-run:
+	$(ADB) shell am start -n io.github.xesf.xfiles/android.app.NativeActivity
+	$(ADB) logcat -s xfiles
+
 # Release packaging (macOS): a universal app bundle and a zip with the
 # tools and the licence. The game files are never included.
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -176,5 +200,5 @@ dist: app
 clean:
 	rm -rf $(BUILD)
 
-.PHONY: playtest all clean test run play universal app dist dos win9x vita
+.PHONY: playtest all clean test run play universal app dist dos win9x vita android android-install android-data android-run
 -include $(shell find $(BUILD) -name '*.d' 2>/dev/null)

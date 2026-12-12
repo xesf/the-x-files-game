@@ -75,6 +75,45 @@ text replaces the field's. The Vita waits for the vertical blank, so frames neve
 The Vita has no Courier New: copy `cour.ttf` into the game folder for
 the location captions.
 
+## Android
+
+```sh
+make android                   # build/android/xfiles.apk
+make android-install           # build it and install it with adb
+make android-data GAME_DIR=data ANDROID_LANGS="en pt"
+make android-run               # start it and show its log
+```
+
+This builds an APK for arm64-v8a, armeabi-v7a and x86_64 with the
+Android SDK's command-line tools only: the NDK, CMake, `aapt2` and
+`apksigner`, with no Gradle and no Java code. It needs Android 8.0 or
+later. Set `ANDROID_HOME` if the SDK is not in `~/Library/Android/sdk`,
+and `ABIS=arm64-v8a` to build only one. Without a release key
+(`ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`) it is
+signed with a debug key made in `build/android/`. With more than one
+device connected, `ADB_SERIAL=<serial>` picks one.
+
+The game files go in the app's folder on shared storage,
+`Android/data/io.github.xesf.xfiles/files/game/`, laid out like the
+`game` folder of the desktop builds: the files of one release, or one
+folder per language. `android-data` copies the language folders named in
+`ANDROID_LANGS`. A language folder without `XFILES.HDB` and `XFILES.GAM`
+needs them from another CD release: the CD releases share one database.
+The saves go in `files/saves/`. Uninstalling the app deletes this
+folder, saves included.
+
+The touch screen is the pointer: a short tap clicks, and sliding only
+points. On a gamepad or a handheld, either stick moves the pointer, A
+clicks, B right-clicks, Start and Back are Escape, and Select is F1. The
+d-pad moves between the things that take a click, X clicks too, Y shows
+the inventory, and L1 and R1 step to the previous and next one. A mouse
+and a keyboard work as on a PC. Clicking a text field with no keyboard
+attached opens the on-screen one. The frame keeps its proportions,
+centred, and the system scales it to the screen. In the background the
+game stops, its sound and clock included. Without `cour.ttf` in the game
+folder, the location captions use the system's Cutive Mono. The log is
+in `adb logcat -s xfiles`.
+
 ## Game data
 
 The engine does not ship any game files. You need your own copy of
