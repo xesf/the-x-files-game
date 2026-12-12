@@ -87,6 +87,7 @@ typedef struct {
  * yet downloaded (0x4DE240, 0x4B2C30). */
 #define GAME_MAX_PHOTOS 128
 #define GAME_CAMERA_PHOTOS 24
+#define GAME_COMPUTER_PHOTOS 60 /* PhotoDownload stops there (0x4B2D46) */
 
 /* What a photo shows (0x4DED80): a time in its media and the part of the
  * frame under the viewfinder, in the frame's pixels. A time of 0 is the

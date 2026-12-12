@@ -2824,8 +2824,23 @@ static int photo_function(game *g, const char *name, int argc, const vc_operand 
         photo_buttons(g);
         return 1;
     }
-    if (strcmp(name, "PhotoDownload") == 0) { /* 0x4D8FD0 */
-        memset(g->photo_downloaded, 1, sizeof(g->photo_downloaded));
+    if (strcmp(name, "PhotoDownload") == 0) { /* 0x4D8FD0 -> 0x4B2C30 */
+        /* The new photos go to the computer in order, while it holds
+         * fewer than 60 (0x4B2D46); then message 67505, "Maximum number
+         * of photos reached", and the rest stay in the camera. */
+        int i, held = 0;
+        for (i = 0; i < g->photo_count; i++)
+            held += g->photo_downloaded[i];
+        for (i = 0; i < g->photo_count; i++)
+            if (!g->photo_downloaded[i]) {
+                if (held >= GAME_COMPUTER_PHOTOS) {
+                    show_message_item(g, 67505);
+                    break;
+                }
+                g->photo_downloaded[i] = 1;
+                held++;
+            }
+        g->photo_scroll = 0; /* 0x4B2E45 */
         photo_buttons(g);
         return 1;
     }
@@ -2854,8 +2869,12 @@ static int photo_function(game *g, const char *name, int argc, const vc_operand 
         int i, n = 0;
         for (i = 0; i < g->photo_count; i++)
             n += g->photo_downloaded[i];
-        g->photo_scroll += arg_value(g, &args[0]) ? 1 : -1;
-        g->photo_scroll = XF_CLAMP(g->photo_scroll, 0, n > 20 ? (n - 20 + 4) / 5 : 0);
+        /* down (0x4B2980) while the screen shows 20, up (0x4B26E0) while
+         * scrolled: with 20 photos one row down leaves an empty row */
+        if (arg_value(g, &args[0]))
+            g->photo_scroll += n - g->photo_scroll * 5 >= 20;
+        else if (g->photo_scroll > 0)
+            g->photo_scroll--;
         return 1;
     }
     /* 0x4B85C0 fn_PhotoForward is an empty function; 0x4D8F90 closes */

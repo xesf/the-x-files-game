@@ -485,10 +485,20 @@ a timer (`Phone_lookup`, 0x51FCD0):
 
 The computer's photo screen (layout 15232, 0x4B2370) shows up to 20
 thumbnails, five a row, of the photos downloaded from the camera.
-`PhotoDownload` takes the camera's new photos; `PhotoEnlarge(slot)` shows
-one in the top corner, where the sedan's plate reads 240 EAK;
-`PhotoDelete` removes it and `PhotoScroll` moves a row at a time.
+`PhotoDownload` (0x4B2C30) takes the camera's new photos at once, with
+no screen of its own; the Download button's click sound comes from the
+data. The computer keeps 60 photos: past that, message 67505 says
+"Maximum number of photos reached" and the rest stay in the camera.
+`PhotoEnlarge(slot)` shows one in the top corner (item 51396, 160×120),
+where the sedan's plate reads 240 EAK; the thumbnails are 80×60. Both
+stretch the part of the frame the photo shows. `PhotoDelete` removes the
+enlarged photo. `PhotoScroll` moves a row at a time: down while the
+screen shows 20 thumbnails (0x4B2980), up while scrolled (0x4B26E0).
 `PhotoForward` is an empty function in the original.
+
+The Video button (70851) stays greyed: the only action that turns it on
+belongs to layout 52158, a video capture screen that only the button
+itself opens.
 
 ## Media Index
 
@@ -861,7 +871,6 @@ view's media. It is off by default.
 
 ## Not yet like the original
 
-- The photo download screen is not drawn.
 - The font and place of the camera's photos-left count are estimates.
 - The rectangle of a photo in an original `.x` save is used as it is,
   as a part of the media's frame in its pixels; that is not checked
