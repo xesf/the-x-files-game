@@ -2477,7 +2477,8 @@ static void draw_card(explorer *e, int clip_x, int clip_y, int clip_w, int clip_
         const char *nl = strchr(text + pos, '\n');
         size_t end = nl ? (size_t)(nl - text) : strlen(text);
         size_t len = XF_MIN(end, shown) - pos;
-        draw_shadowed(e, f, CARD_PX, x, y, text + pos, len, 0xFFFFFF);
+        xf_surface sf = screen_surface(e);
+        xf_text_draw(&sf, f, CARD_PX, x, y, text + pos, len, 0xFFFFFF); /* white, no shadow (0x483AC6) */
         pos = end + 1;
         y += line_h;
     }

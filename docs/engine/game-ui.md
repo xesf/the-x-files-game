@@ -87,8 +87,14 @@ The colours set at start-up (0x4A74C0, 0x4A6BF0, 0x4A6C30) are blue
 (46, 107, 140), a lighter blue (65, 140, 175) and grey (205, 205, 205).
 The shipped game shows TALK, the questions not asked yet, in white, so
 our engine draws TALK in white, the lighter blue under the pointer, and
-HISTORY, the questions asked, in grey. Where the darker blue goes is
-not known yet.
+HISTORY, the questions asked, in grey. `DialogBox_init` gives the first
+list (0x6C0270) grey (205) with white as its highlight, and the second
+(0x6C03C0) the darker blue with the lighter blue as its highlight
+(0x4177D0 sets the normal colour, 0x4832F0 the highlight, 0x4832E0
+turns the highlight on for both). Which list is TALK, and whether the
+highlight is the colour under the pointer, is not traced yet; the
+spacing of the lines comes from the list widget and is not traced
+either.
 
 Asking a question queues Willmore's question clip first, then runs the
 question's triggers (what they queue plays after it), then queues the

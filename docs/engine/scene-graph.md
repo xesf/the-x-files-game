@@ -102,8 +102,10 @@ Tuesday, April 2, 1996
 9:14 AM
 ```
 
-The font, position and colour of the text are not yet checked against
-the original.
+`VideoText_start` (0x483A30) draws it in Courier New 12, white, with no
+shadow, typed one character every 50 ms. It measures the whole text
+first and puts it 15 pixels from the left and bottom of the picture
+rectangle (20, 90, 620, 330): x 35, the block's bottom at y 315.
 
 ## Links to triggers and media
 
