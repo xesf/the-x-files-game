@@ -2605,12 +2605,13 @@ static void camera_click(explorer *e, int mx, int my)
         camera_snap(e, mx, my);
 }
 
-/* SetFLightProps mode 2 darkens the view (FLight_darken, 0x49EA10: the
- * room at alpha 0xEE); the flashlight in hand lights it through its beam
- * picture, and in a lit view still dims the rest, at 0xC8. The night
- * vision goggles turn the view green under their frame, the binoculars
- * show it through their mask, the camera its viewfinder over the
- * pointer. The green is an estimate. */
+/* SetFLightProps mode 2 darkens the view; the flashlight in hand lights
+ * it through its beam picture, and in a lit view still dims the rest.
+ * How the original puts the beam over the view is not traced, so the
+ * darkness levels are ours. The night vision goggles keep the view's
+ * green and blue at 150/255 and 100/255 under their frame, the
+ * binoculars show it through their mask, the camera its viewfinder over
+ * the pointer. */
 static void draw_darkness(explorer *e, int mx, int my)
 {
     game *g = e->g;
@@ -2622,6 +2623,10 @@ static void draw_darkness(explorer *e, int mx, int my)
         int rest = dark ? 17 : 55; /* 255 - 0xEE, 255 - 0xC8 */
         float s = beam_scale(e);
         int bw = m ? (int)(m->width * s) : 0, bh = m ? (int)(m->height * s) : 0;
+        if (bw & 1) { /* 0x49EE90: an odd width gets a pixel more each way */
+            bw++;
+            bh++;
+        }
         for (y = PICTURE_Y; y < PICTURE_Y + PICTURE_H; y++)
             for (x = PICTURE_X; x < PICTURE_X + PICTURE_W; x++) {
                 int k = rest;
@@ -2638,9 +2643,11 @@ static void draw_darkness(explorer *e, int mx, int my)
     if (tool == TOOL_NIGHTVISION) {
         for (y = PICTURE_Y; y < PICTURE_Y + PICTURE_H; y++)
             for (x = PICTURE_X; x < PICTURE_X + PICTURE_W; x++) {
+                /* 0x4A7EC0: the view's layer drawn with QuickDraw's
+                 * blend ink, OpColor (0, 150, 100) from 0x4A6BB0, over
+                 * black */
                 u32 c = e->fb[y * SCREEN_W + x];
-                int l = (int)((((c >> 16) & 0xFF) * 77 + ((c >> 8) & 0xFF) * 150 + (c & 0xFF) * 29) >> 8);
-                e->fb[y * SCREEN_W + x] = (u32)(l / 4) << 16 | (u32)XF_MIN(255, l * 3 / 2) << 8 | (u32)(l / 4);
+                e->fb[y * SCREEN_W + x] = (((c >> 8) & 0xFF) * 150 / 255) << 8 | (c & 0xFF) * 100 / 255;
             }
         if (m)
             blit_keyed(e, m, PICTURE_X, PICTURE_Y);

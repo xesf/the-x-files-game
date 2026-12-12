@@ -275,12 +275,21 @@ warehouse at night.
 
 `SetFLightProps` keeps its three values in globals (0x6B56B4 ..), and
 the flashlight's cursor (0x49EA10) reads them with the player's beam
-preference. In the dark the engine darkens the view by alpha 0xEE or
-0xC8, and the flashlight lights the view under its beam. The explorer
-darkens the view to 7% of its brightness, lights a circle of 70 pixels
-around the pointer when the flashlight is in hand, and shows the view in
-green with the night vision goggles. The circle size and the green are
-estimates.
+preference. 0x49EA10 picks a level from the scene's light (B, M, D) and
+the brightness preference (B, M, D): the two letters' ranks added, 0 to
+4. In a dark view the level changes the beam picture itself: level 0
+blends it toward white by 0xEE, 1 by 0xC8, 2 leaves it, 3 and 4 blend
+it toward black by 0xC8 and 0xEE. In a lit view the beam is darkened by
+0xC8 and a grey of 0x50, 0x80, 0xA0, 0xC8 or 0xDC by level goes with
+it. The beam is the scaled 243×240 picture centred on the pointer, an
+odd width rounded up. How the engine puts the beam over the view is not
+traced: the explorer darkens the view to 7% of its brightness (20% in a
+lit view with the flashlight) and lights it under the beam picture.
+
+The night vision goggles (0x4A7EC0) draw the view with QuickDraw's
+blend ink and the colour (0, 150, 100) set at 0x4A6BB0: red goes, green
+keeps 150/255 and blue 100/255; then the goggles' frame (600×241) at
+(20, 90).
 
 ### The tools in hand
 
@@ -308,7 +317,7 @@ Scully photo and the travel request; the characters of the Comity Inn
 react to the gun. A
 photo is taken where the scene allows it, by a clip that calls
 `TakePhoto`. While a tool or any item is in hand, the inventory bar
-shows that item alone. The green of the goggles is not traced yet.
+shows that item alone.
 
 The evidence icons draw their object on a white ground that their alpha
 plane removes (alpha 0 is clear). The PICT decoder applies such a plane
