@@ -2,7 +2,7 @@
 
 All notable changes to this project.
 
-## Unreleased
+## 0.5.0 - 2026-12-12
 
 - Fixed: on the Vita, moving the pointer with a stick froze the game until the stick was let go.
 - Fixed: on Android, the on-screen keyboard did not open for a save slot or a login, and what was typed did not reach the game. It now opens when you tap a text field and closes when the field is done.
