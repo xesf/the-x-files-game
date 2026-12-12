@@ -7,6 +7,7 @@ All notable changes to this project.
 - The camera works like the original's: each click on the view takes a photo of what is under the viewfinder, the viewfinder shows the photos left, and a full camera (24 photos) only sounds `DeadShtr.amv`.
 - Photos keep the time in their clip and the part of the frame shot, in our saves and in `.x` saves; the computer's photo screen shows that part.
 - Fixed: photos of a movie frame were blank on the computer's photo screen.
+- Downloading the photos to the computer empties the camera, as in the original; the computer keeps up to 128 photos.
 
 ## 0.4.6 - 2026-11-07
 

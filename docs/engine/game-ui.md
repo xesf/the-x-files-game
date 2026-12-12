@@ -201,7 +201,9 @@ following us..." at the warehouse shows the car.
 
 Clicking the camera in the inventory runs `OnCameraClick`, which puts
 the camera in hand. The camera holds 24 photos; the computer downloads
-them later.
+them later. `PhotoDownload` (0x4B2C30) marks every photo downloaded and
+sets the camera's count to the photos not yet downloaded, so the camera
+is empty again; the computer keeps them all.
 
 A click on the view with the camera in hand (0x4DE240):
 
@@ -849,7 +851,7 @@ which sets one output for each combination.
 `FadeToBlack(event)` (0x4B6140) fades the screen to black over 2
 seconds; the explorer keeps it black until the view changes.
 `FadeBack(on)` (0x48A2B0) shows or hides a set of screen layers through
-0x40BC30; the explorer does not draw it yet.
+0x40BC30; the explorer dims the screen behind the Help screen's parts.
 
 ## Debug overlay
 
@@ -871,9 +873,9 @@ view's media. It is off by default.
   drawn in the game screen.
 - The original names each save file after its slot name; ours uses
   `slot1.xfs` to `slot3.xfs`, with the name inside.
-- Original `.x` saves cannot be loaded yet.
-- `PageTurnSound` plays nothing, and `AlienBlast` does not hide the two
-  screen layers.
+- `AlienBlast` does not hide the two screen layers.
+- The exe's keyboard shortcuts (`0` to `9`, `A`, `M`, `P`...) are not
+  offered.
 - The suicide note uses Courier: the ZonkersHand font is not in the
   game data.
 

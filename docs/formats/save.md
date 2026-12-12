@@ -156,6 +156,7 @@ then the size of its data.
 | `MAIL` | Count, then (text media, read) for each mail |
 | `REGS` | Count, then (16-byte name, count, variables) for each engine registration |
 | `PHOT`, `NOTE`, `KITI`, `EVID` | Count, then IDs: photos, PDA notes, evidence kit icons, the lab's evidence bar |
+| `PHDL` | Count, then 1 for each photo downloaded to the computer (`MISC` keeps the first 32 as bits, for older readers) |
 | `PHFR` | Count, then five values for each photo: the time in its media in ms (0 for the media's start), and the part of the frame photographed (left, top, right, bottom; right not over left for the whole frame). Saves without it have whole frames |
 | `PEND` | Count, then the replies on the way (`EmailFlushMess` delivers them) |
 | `MISC` | Count, then other engine state: the random seed, the Artificial Intuition hint, the shootout counters, the flashlight, the ambient sound, the PDA notes page, the photos downloaded, the opening credits (time since they started, and the first card) |
