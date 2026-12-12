@@ -3020,6 +3020,8 @@ static void pref_set(game *g, u32 var, i32 value)
     prefs_save(g);
 }
 
+void game_set_pref(game *g, u32 var, i32 value) { pref_set(g, var, value); }
+
 /* The Pref... functions: yes/no settings toggle, lettered ones cycle
  * (0x500810 for the difficulty: S, H, E), volumes take a slider step. */
 static int pref_function(game *g, const char *name, int argc, const vc_operand *args)

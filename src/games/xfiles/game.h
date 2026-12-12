@@ -473,6 +473,8 @@ int game_resolve(const game *g, const char *rel, char *out, size_t size);
 void game_set_languages(game *g, int voices, int text);
 void game_prefs_apply(game *g);
 i32 game_pref(const game *g, u32 var);
+/* Sets a preference (its GAM variable) and saves the preferences. */
+void game_set_pref(game *g, u32 var, i32 value);
 
 /* Saved games (save.c). game_save_mem returns a malloc'd buffer. Loading
  * starts from a fresh game, restores the state and enters the saved

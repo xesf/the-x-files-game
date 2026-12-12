@@ -160,6 +160,7 @@ typedef struct {
     int episode_moves_shown; /* N during the episode: show the pointer on moves too */
     int lang_panel;       /* the Options screen's Language panel is open */
     int media_paused;     /* the game's clips and sounds hold while the menu is up */
+    int user_pause;       /* Alt+P */
     u32 media_pause_from;
     int from_menu;        /* Options or Help, opened from the menu during a game */
     xf_image return_img;  /* return.pic: "Return" over the Previous row */
@@ -3227,6 +3228,56 @@ static void pause_game_media(explorer *e, int paused)
     e->media_paused = paused;
 }
 
+/* 0x469850: the volumes again, after a change of the game volume. */
+static void refresh_volumes(explorer *e)
+{
+    int i;
+    if (e->have_clip)
+        set_volume(e, &e->player, 976); /* Pref_iVolumeDialog */
+    if (e->sound_open)
+        set_volume(e, &e->sound, 978); /* Pref_iVolumeEffect */
+    if (e->effect_open)
+        set_volume(e, &e->effect, 978);
+    for (i = 0; i < e->anim_count; i++)
+        if (e->anims[i].use_player)
+            set_volume(e, &e->anims[i].player, 976);
+}
+
+/* The exe's Alt+key shortcuts (0x46BAE0, run on WM_SYSKEYDOWN only):
+ * 0-9 the game volume in ninths of 100, A, M, R, T and V toggle
+ * Artificial Intuition, Subliminal Messages, Rollover Text, Transitions
+ * and High Quality Video, P pauses, X quits; L calls an empty function.
+ * No feedback but the AI icon's. 1 when the key is one of them. */
+static int alt_shortcut(explorer *e, int key)
+{
+    static const struct {
+        char key;
+        u32 var;
+    } toggles[] = { { 'a', 873 }, { 'm', 985 }, { 'r', 982 }, { 't', 986 }, { 'v', 4210 } };
+    size_t k;
+    if (key >= 'A' && key <= 'Z')
+        key += 'a' - 'A';
+    if (key >= '0' && key <= '9') {
+        game_set_pref(e->g, 979, (key - '0') * (100 / 9)); /* 0x46BB3E */
+        refresh_volumes(e);
+        return 1;
+    }
+    for (k = 0; k < XF_COUNT(toggles); k++)
+        if (key == toggles[k].key) {
+            game_set_pref(e->g, toggles[k].var, !game_pref(e->g, toggles[k].var));
+            return 1;
+        }
+    if (key == 'p') { /* 0x4E02B0: the world's clips, sounds and timers hold */
+        e->user_pause = !e->user_pause;
+        return 1;
+    }
+    if (key == 'x') { /* 0x42A680 mode 4, the main menu's Quit */
+        e->running = 0;
+        return 1;
+    }
+    return key == 'l';
+}
+
 /* The game's media stop for good: a new game or a load. */
 static void drop_game_media(explorer *e)
 {
@@ -3926,6 +3977,9 @@ static void handle_event(explorer *e, plat_event ev)
     else if (e->in_menu == 1 && ev.type != PLAT_EV_MOUSE_MOVE &&
              !(ev.type == PLAT_EV_MOUSE_DOWN && ev.button == PLAT_MOUSE_LEFT))
         ; /* the menu holds the game: no right click, keys or typing reach it */
+    else if (ev.type == PLAT_EV_KEY_DOWN && (ev.mods & PLAT_MOD_ALT) && !(ev.mods & PLAT_MOD_CTRL) &&
+             e->in_menu != 1 && alt_shortcut(e, ev.key))
+        ;
     else if (ev.type == PLAT_EV_KEY_DOWN && ev.key == 'd' &&
              (ev.mods & (PLAT_MOD_CTRL | PLAT_MOD_SHIFT)) == (PLAT_MOD_CTRL | PLAT_MOD_SHIFT)) {
         e->debug = !e->debug;
@@ -4098,7 +4152,7 @@ static void run_frame(explorer *e)
      * Save and Load screens opened from it are. */
     if (e->from_menu && e->in_menu == 0 && !e->g->iface_count && !e->g->slot_mode)
         e->from_menu = 0;
-    pause_game_media(e, e->in_menu == 1 || e->from_menu);
+    pause_game_media(e, e->in_menu == 1 || e->from_menu || e->user_pause);
     paused = e->in_menu == 1 || e->g->slot_mode || e->g->ask || e->media_paused;
     if (paused && !e->pause_from)
         e->pause_from = plat_ticks_ms() | 1;
