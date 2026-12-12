@@ -2743,7 +2743,7 @@ static int photo_index(game *g, int slot)
 {
     int i, k = 0, want = g->photo_scroll * 5 + slot;
     for (i = 0; i < g->photo_count; i++)
-        if (g->photo_downloaded & (1u << i)) {
+        if (g->photo_downloaded[i]) {
             if (k == want)
                 return i;
             k++;
@@ -2755,7 +2755,7 @@ static void photo_buttons(game *g)
 {
     int i, waiting = 0;
     for (i = 0; i < g->photo_count; i++)
-        waiting |= !(g->photo_downloaded & (1u << i));
+        waiting |= !g->photo_downloaded[i];
     vc_set_enabled(&g->interp, 70853, !waiting);
     vc_set_enabled(&g->interp, 51397, waiting);
     vc_set_enabled(&g->interp, 70855, g->photo_selected < 0);
@@ -2793,16 +2793,24 @@ void game_photo_area(const game_photo_frame *f, int w, int h, int area[4])
     }
 }
 
-/* 0x4DE240 counts the photos (0x4D2C20) and takes one under 24. */
-int game_photos_left(const game *g) { return GAME_MAX_PHOTOS - g->photo_count; }
+/* 0x4DE240 reads the camera's count (0x4D2C20) and takes a photo under
+ * 24; PhotoDownload (0x4B2C30) sets the count to the photos left not
+ * downloaded, none, so the camera is empty again. */
+int game_photos_left(const game *g)
+{
+    int i, held = 0;
+    for (i = 0; i < g->photo_count; i++)
+        held += !g->photo_downloaded[i];
+    return GAME_CAMERA_PHOTOS - held;
+}
 
 int game_take_photo(game *g, u32 media, const game_photo_frame *frame)
 {
     static const game_photo_frame whole = { 0, 0, 0, 0, 0 };
-    if (!media || g->photo_count >= GAME_MAX_PHOTOS)
+    if (!media || g->photo_count >= GAME_MAX_PHOTOS || game_photos_left(g) <= 0)
         return 0;
     xf_info("photo %d of media %u", g->photo_count + 1, media);
-    g->photo_downloaded &= ~(1u << g->photo_count);
+    g->photo_downloaded[g->photo_count] = 0;
     g->photo_frames[g->photo_count] = frame ? *frame : whole;
     g->photos[g->photo_count++] = media;
     return 1;
@@ -2817,7 +2825,7 @@ static int photo_function(game *g, const char *name, int argc, const vc_operand 
         return 1;
     }
     if (strcmp(name, "PhotoDownload") == 0) { /* 0x4D8FD0 */
-        g->photo_downloaded = g->photo_count >= 32 ? ~0u : (1u << g->photo_count) - 1;
+        memset(g->photo_downloaded, 1, sizeof(g->photo_downloaded));
         photo_buttons(g);
         return 1;
     }
@@ -2832,12 +2840,11 @@ static int photo_function(game *g, const char *name, int argc, const vc_operand 
     if (strcmp(name, "PhotoDelete") == 0) { /* 0x4D8FA0 */
         int i = g->photo_selected;
         if (i >= 0 && i < g->photo_count) {
-            u32 low = g->photo_downloaded & ((1u << i) - 1), high = g->photo_downloaded >> (i + 1);
             memmove(&g->photos[i], &g->photos[i + 1], sizeof(g->photos[0]) * (size_t)(g->photo_count - i - 1));
             memmove(&g->photo_frames[i], &g->photo_frames[i + 1],
                     sizeof(g->photo_frames[0]) * (size_t)(g->photo_count - i - 1));
             g->photo_count--;
-            g->photo_downloaded = low | (high << i);
+            memmove(&g->photo_downloaded[i], &g->photo_downloaded[i + 1], (size_t)(g->photo_count - i));
             g->photo_selected = -1;
             photo_buttons(g);
         }
@@ -2846,7 +2853,7 @@ static int photo_function(game *g, const char *name, int argc, const vc_operand 
     if (strcmp(name, "PhotoScroll") == 0 && argc == 1) { /* 0x4D8F60: a row at a time */
         int i, n = 0;
         for (i = 0; i < g->photo_count; i++)
-            n += (g->photo_downloaded >> i) & 1;
+            n += g->photo_downloaded[i];
         g->photo_scroll += arg_value(g, &args[0]) ? 1 : -1;
         g->photo_scroll = XF_CLAMP(g->photo_scroll, 0, n > 20 ? (n - 20 + 4) / 5 : 0);
         return 1;

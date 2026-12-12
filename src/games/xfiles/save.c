@@ -262,10 +262,20 @@ int game_save_mem(game *g, const char *name, u8 **out, size_t *size)
         misc[n++] = (u32)g->show_evidence;
         misc[n++] = (u32)g->rauch_down;
         misc[n++] = (u32)g->note_page;
-        misc[n++] = g->photo_downloaded;
+        /* the first 32 photos downloaded, a bit each; PHDL has them all */
+        misc[n] = 0;
+        for (k = 0; k < g->photo_count && k < 32; k++)
+            misc[n] |= (u32)g->photo_downloaded[k] << k;
+        n++;
         /* the opening credits: time since they started, and the first card */
         misc[n++] = g->credits_rolling ? (g->now - g->credits_start) | (u32)g->credits_first << 28 : 0;
         w_u32s(&w, "MISC", misc, n);
+    }
+    {
+        u32 dl[GAME_MAX_PHOTOS];
+        for (k = 0; k < g->photo_count; k++)
+            dl[k] = g->photo_downloaded[k];
+        w_u32s(&w, "PHDL", dl, g->photo_count);
     }
     if (w.error) {
         free(w.data);
@@ -458,6 +468,11 @@ int game_load_mem(game *g, const u8 *data, size_t size)
         } else if (memcmp(tag, "PHOT", 4) == 0) {
             g->photo_count = r_u32s(&c, g->photos, GAME_MAX_PHOTOS);
             memset(g->photo_frames, 0, sizeof(g->photo_frames)); /* older saves: whole frames */
+        } else if (memcmp(tag, "PHDL", 4) == 0) {
+            u32 dl[GAME_MAX_PHOTOS];
+            int n = r_u32s(&c, dl, GAME_MAX_PHOTOS);
+            for (k = 0; k < n; k++)
+                g->photo_downloaded[k] = dl[k] != 0;
         } else if (memcmp(tag, "PHFR", 4) == 0) {
             u32 fr[GAME_MAX_PHOTOS * 5];
             int n = r_u32s(&c, fr, GAME_MAX_PHOTOS * 5) / 5;
@@ -506,7 +521,8 @@ int game_load_mem(game *g, const u8 *data, size_t size)
             g->show_evidence = (int)m[27];
             g->rauch_down = (int)m[28];
             g->note_page = (int)m[29];
-            g->photo_downloaded = m[30];
+            for (k = 0; k < GAME_MAX_PHOTOS; k++)
+                g->photo_downloaded[k] = k < 32 && (m[30] >> k & 1);
             g->credits_start = g->now - (m[31] & 0x0FFFFFFF);
             g->credits_first = (int)(m[31] >> 28);
             if (g->sound)

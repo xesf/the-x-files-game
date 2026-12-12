@@ -83,7 +83,10 @@ typedef struct {
 } game_item_label;
 
 #define GAME_MAX_LABELS 64
-#define GAME_MAX_PHOTOS 24
+/* The computer keeps every photo downloaded; the camera holds 24 not
+ * yet downloaded (0x4DE240, 0x4B2C30). */
+#define GAME_MAX_PHOTOS 128
+#define GAME_CAMERA_PHOTOS 24
 
 /* What a photo shows (0x4DED80): a time in its media and the part of the
  * frame under the viewfinder, in the frame's pixels. A time of 0 is the
@@ -221,7 +224,7 @@ typedef struct {
     u32 photos[GAME_MAX_PHOTOS]; /* TakePhoto: media of each photo */
     game_photo_frame photo_frames[GAME_MAX_PHOTOS];
     int photo_count;
-    u32 photo_downloaded;            /* bit per photo: on the computer */
+    u8 photo_downloaded[GAME_MAX_PHOTOS]; /* 1 once on the computer */
     int photo_scroll, photo_selected; /* the photo screen */
     u32 view_asset;       /* the view's clip, whose triggers ran on entry */
     int view_asset_ended; /* its end triggers ran when it ended */
@@ -339,7 +342,8 @@ const game_photo_frame *game_photo_frame_at(game *g, int slot);
 /* The camera's shutter (0x4DE240): keeps a photo of the media, up to 24.
  * 0 when the camera is full. */
 int game_take_photo(game *g, u32 media, const game_photo_frame *frame);
-/* Photos the camera can still take (24 less those it holds). */
+/* Photos the camera can still take: 24 less those it holds, the ones
+ * not yet downloaded. */
 int game_photos_left(const game *g);
 /* The part of a w by h frame a photo shows, clipped to the frame:
  * left, top, right, bottom in area. */

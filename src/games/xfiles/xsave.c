@@ -155,7 +155,7 @@ static void apply_object(game *g, const xf_neo_db *x, const xf_neo_entry *e)
                 f->right = 0; /* the whole picture (TakePhoto) */
             xf_neo_u8(&r);
             if (xf_neo_u8(&r))
-                g->photo_downloaded |= 1u << g->photo_count;
+                g->photo_downloaded[g->photo_count] = 1;
             g->photos[g->photo_count++] = media;
         }
         break;
@@ -282,7 +282,7 @@ int game_load_x_mem(game *g, const u8 *data, size_t size)
     /* The save holds the whole of these lists, mail the title sends too. */
     g->email_count = g->pda_note_count = g->photo_count = g->asked_count = 0;
     g->pending_mail_count = g->kit_count = g->evidence_count = 0;
-    g->photo_downloaded = 0;
+    memset(g->photo_downloaded, 0, sizeof(g->photo_downloaded));
     g->timer_count = 0;
     for (i = 0; i < x.count; i++)
         apply_object(g, &x, &x.entries[i]);
@@ -708,7 +708,7 @@ int game_save_x_mem(game *g, u8 **out, size_t *size)
         else
             x_u16(&b, 0), x_u16(&b, 0), x_u16(&b, 300), x_u16(&b, 240);
         x_u8(&b, (u32)g->disc);
-        x_u8(&b, (g->photo_downloaded >> k) & 1);
+        x_u8(&b, g->photo_downloaded[k]);
         photo_pixels(g, g->photos[k], fr, px);
         photo_pict(&p, px);
         x_blob_data(&b, f, &p);

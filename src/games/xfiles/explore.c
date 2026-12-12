@@ -29,6 +29,7 @@
 #define PICTURE_Y 90
 #define PICTURE_W 600
 #define PICTURE_H 240
+#define PHOTO_CACHE 24 /* pictures kept for the photo screen: 21 show at once */
 
 /* Main menu (0x48EE40 MainMenu_ctor): media IDs are fixed in the engine
  * (0x482FE0 MainMenu_load_media). Positions measured from the original
@@ -208,7 +209,7 @@ typedef struct {
         u32 asset;
         game_photo_frame frame;
         xf_image img;
-    } photo_cache[GAME_MAX_PHOTOS]; /* the photo screen's pictures */
+    } photo_cache[PHOTO_CACHE]; /* the photo screen's pictures */
     u32 pause_from;       /* when the pause started, 0 when running */
     /* dialogue box */
     xf_image dlg_talk, dlg_history, dlg_up, dlg_down, dlg_bar, dlg_thumb;
@@ -771,7 +772,7 @@ static const xf_image *photo_picture(explorer *e, u32 asset, const game_photo_fr
     xf_image *img;
     if (!frame)
         frame = &whole;
-    for (i = 0; i < GAME_MAX_PHOTOS; i++) {
+    for (i = 0; i < PHOTO_CACHE; i++) {
         if (e->photo_cache[i].asset == asset && same_frame(&e->photo_cache[i].frame, frame))
             return &e->photo_cache[i].img;
         if (!e->photo_cache[i].asset && free_slot < 0)
@@ -779,9 +780,9 @@ static const xf_image *photo_picture(explorer *e, u32 asset, const game_photo_fr
     }
     if (free_slot < 0) { /* full: drop the first */
         free(e->photo_cache[0].img.pixels);
-        memmove(&e->photo_cache[0], &e->photo_cache[1], sizeof(e->photo_cache[0]) * (GAME_MAX_PHOTOS - 1));
-        memset(&e->photo_cache[GAME_MAX_PHOTOS - 1], 0, sizeof(e->photo_cache[0]));
-        free_slot = GAME_MAX_PHOTOS - 1;
+        memmove(&e->photo_cache[0], &e->photo_cache[1], sizeof(e->photo_cache[0]) * (PHOTO_CACHE - 1));
+        memset(&e->photo_cache[PHOTO_CACHE - 1], 0, sizeof(e->photo_cache[0]));
+        free_slot = PHOTO_CACHE - 1;
     }
     e->photo_cache[free_slot].asset = asset;
     e->photo_cache[free_slot].frame = *frame;
@@ -4624,7 +4625,7 @@ int xf_explore(const char *data_dir, const char *const *media_dirs, u32 start_vi
     free_iface_pictures(e);
     {
         int i;
-        for (i = 0; i < GAME_MAX_PHOTOS; i++)
+        for (i = 0; i < PHOTO_CACHE; i++)
             free(e->photo_cache[i].img.pixels);
     }
     close_icons(e);
