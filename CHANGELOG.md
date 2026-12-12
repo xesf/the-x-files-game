@@ -7,7 +7,14 @@ All notable changes to this project.
 - The camera works like the original's: each click on the view takes a photo of what is under the viewfinder, the viewfinder shows the photos left, and a full camera (24 photos) only sounds `DeadShtr.amv`.
 - Photos keep the time in their clip and the part of the frame shot, in our saves and in `.x` saves; the computer's photo screen shows that part.
 - Fixed: photos of a movie frame were blank on the computer's photo screen.
-- Downloading the photos to the computer empties the camera, as in the original; the computer keeps up to 128 photos.
+- Downloading the photos to the computer empties the camera, as in the original. The computer holds 60 photos and says so when it is full; its photo screen scrolls five at a time.
+- The Alt shortcuts of the original: Alt+0 to Alt+9 set the volume, Alt+A, M, R, T and V switch Options settings, Alt+P pauses and Alt+X quits.
+- The alien blast fades to white and leaves no way out of the view, as `AlienBlast` does.
+- Questions show in the engine's own box: the moving blue panel, black Courier New text, and its Yes, No and OK buttons.
+- Quit asks "Do you want to save your current game?" first, following the Options setting for saving on exit; Yes saves into the slot used last.
+- Save files take their slot's name (`<NAME>.xfs`), as the original's do; slot names are typed in capitals with the original's letters. Saves from older builds are moved to their names.
+- Willmore's journal and the suicide note use the handwriting font shipped with the game (ZonkersHand, `jrn.ttr`).
+- Matches the original more closely: the night vision tint, the flashlight beam's size, the viewfinder's counter, the location card without a shadow, and the intro teaser placed lower, centred on the screen.
 
 ## 0.4.6 - 2026-11-07
 
