@@ -3110,6 +3110,9 @@ static int book_pages(game *g, u32 item, u32 *ids, int max)
     return k;
 }
 
+/* The journal (item 49422) is handwritten: 0x4A4E70 gives its pages
+ * the ZonkersHand font (Jrn.ttr) at 14 points (0x4A4BA0); the Bible is
+ * Courier 10. */
 static void book_show(game *g, u32 item, u32 left, u32 right, int page)
 {
     u32 ids[128];
@@ -3121,8 +3124,8 @@ static void book_show(game *g, u32 item, u32 left, u32 right, int page)
             note_text(g, ids[page + side], text, sizeof(text));
         set_item_text(g, side ? right : left, text);
         if ((l = (game_item_label *)game_item_label_of(g, side ? right : left))) {
-            l->font = 'c';
-            l->size = 10;
+            l->font = item == 49422 ? 'J' : 'c';
+            l->size = item == 49422 ? 14 : 10;
             l->align = 'w'; /* wrapped, from the top */
         }
     }
@@ -4511,16 +4514,15 @@ static int host_call_function(void *user, const vc_action *a)
         return 1;
     }
     /* 0x4BCA40 fn_SuicideNote(event) -> 0x4B0C00: one of three notes
-     * (table 0x657930), in the ZonkersHand font at 14 points, on the
-     * item whose trigger runs. ZonkersHand is not in the game data;
-     * the window draws Courier. */
+     * (table 0x657930), in the ZonkersHand font (Jrn.ttr) at 14 points,
+     * black, on the item whose trigger runs. */
     if (strcmp(name, "SuicideNote") == 0) {
         static const u32 notes[3] = { 62868, 62870, 62872 };
         g->rand_seed = g->rand_seed * 1103515245u + 12345u;
         memset(&g->scroll, 0, sizeof(g->scroll));
         g->scroll.item = g->trigger_item;
         g->scroll.color = 'b';
-        g->scroll.font = 'c';
+        g->scroll.font = 'J';
         g->scroll.size = 14;
         email_text(g, notes[(g->rand_seed >> 16) % 3], g->scroll.text, sizeof(g->scroll.text));
         return 1;

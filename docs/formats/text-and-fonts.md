@@ -24,11 +24,11 @@ xftool xtx XT/49526.xtx    # print as UTF-8
 The `.ttr` files in the install folder are standard TrueType fonts with a
 different extension:
 
-| File | Use (from the file name) |
+| File | Use |
 |---|---|
 | `DLG.TTR` | Dialogue and subtitles |
-| `HCD.TTR` | Hand-written text |
-| `JRN.TTR` | Journal |
+| `HCD.TTR` | Typist: the opening credits and computer screens |
+| `JRN.TTR` | ZonkersHand: Willmore's journal and the suicide note, 14 points |
 | `PHN.TTR` | Phone display |
 
 In the English CD install the fonts are named `dlg.ttf`, `hcd.ttf` and

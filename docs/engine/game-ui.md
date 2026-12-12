@@ -694,8 +694,9 @@ screen. With the gun in hand, rectangle 600 (shot 28) ends the game in
 prison (clip 19656). Rectangle 500 (shot 27) is suicide: the engine puts
 `'S'` in RegViewState and opens one of two note screens (layouts 62847
 and 62849). `SuicideNote` (0x4BCA40) writes one of three notes on it,
-in a font called ZonkersHand that the game data does not include; we
-draw Courier. A click on the note ends the game.
+in ZonkersHand, the face of `Jrn.ttr`, at 14 points, black. Willmore's
+journal (item 49422) uses the same font (0x4A4BA0, 0x4A4E70). A click
+on the note ends the game.
 
 Play scripts use `shoot [id]`: a shot at that rectangle of the view's
 clip, or at the clip's first rectangle.
@@ -910,8 +911,6 @@ view's media. It is off by default.
   drawn in the game screen.
 - The original names each save file after its slot name; ours uses
   `slot1.xfs` to `slot3.xfs`, with the name inside.
-- The suicide note uses Courier: the ZonkersHand font is not in the
-  game data.
 
 ## Episode 3X99
 

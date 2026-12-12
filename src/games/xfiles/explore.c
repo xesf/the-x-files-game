@@ -202,6 +202,8 @@ typedef struct {
     xf_font hcd_font;     /* Hcd.ttr: computer screens */
     int have_hcd_font;
     xf_font phn_font;     /* Phn.ttr: the cell phone's display */
+    xf_font jrn_font;     /* Jrn.ttr, ZonkersHand: the journal, the suicide note */
+    int have_jrn_font;
     int have_phn_font;
     int debug;            /* Ctrl+Shift+D: hotspot outlines and names */
     u32 paused_ms;        /* time spent in the menu and message boxes */
@@ -714,7 +716,8 @@ static void draw_scroll_box(explorer *e, const game_iface_item *it, const game_s
     if (e->g->text_off || !e->have_font)
         return;
     /* TextFile_show (0x480850): 'H' (Helvetica) is Arial, the rest Courier New */
-    f = sb->font == 'H' && e->have_caption_font ? &e->caption_font : courier(e);
+    f = sb->font == 'J' && e->have_jrn_font ? &e->jrn_font
+        : sb->font == 'H' && e->have_caption_font ? &e->caption_font : courier(e);
     px = (float)(sb->size ? sb->size : 12); /* pixels: 0x53D560 makes lfHeight -size */
     lh = (int)(px * 1.2f);
     y = it->item.region.top + (int)px;
@@ -873,6 +876,7 @@ static void draw_label(explorer *e, const game_iface_item *it, const game_item_l
     /* SetIItemText (0x47D560): 'H' (Helvetica) is Arial (Font_select 3),
      * the rest Courier New (4); 'P', the phone display, is ours */
     const xf_font *f = l->font == 'P' && e->have_phn_font ? &e->phn_font
+                     : l->font == 'J' && e->have_jrn_font ? &e->jrn_font
                      : l->font == 'H' && e->have_caption_font ? &e->caption_font : courier(e);
     float px = (float)l->size;
     if (l->align == 'w') {
@@ -3911,7 +3915,9 @@ static void load_game_fonts(explorer *e)
         xf_font_free(&e->hcd_font);
     if (e->have_phn_font)
         xf_font_free(&e->phn_font);
-    e->have_font = e->have_hcd_font = e->have_phn_font = 0;
+    if (e->have_jrn_font)
+        xf_font_free(&e->jrn_font);
+    e->have_font = e->have_hcd_font = e->have_phn_font = e->have_jrn_font = 0;
     if (resolve_font(e, "DLG", path, sizeof(path)) == 0) {
         e->have_font = xf_font_load(&e->font, path) == 0;
         xf_debug("dialogue font %s", path);
@@ -3920,6 +3926,8 @@ static void load_game_fonts(explorer *e)
         e->have_hcd_font = xf_font_load(&e->hcd_font, path) == 0;
     if (resolve_font(e, "PHN", path, sizeof(path)) == 0)
         e->have_phn_font = xf_font_load(&e->phn_font, path) == 0;
+    if (resolve_font(e, "JRN", path, sizeof(path)) == 0)
+        e->have_jrn_font = xf_font_load(&e->jrn_font, path) == 0;
     if (!e->have_card_font && plat_font_path("Courier New", path, sizeof(path)) == 0)
         e->have_card_font = xf_font_load(&e->card_font, path) == 0;
     e->card_font.crisp = 1; /* Courier New's thin strokes, sharp as Windows drew them */
@@ -3930,7 +3938,7 @@ static void load_game_fonts(explorer *e)
     {
         /* every font draws the characters it lacks with the Japanese one */
         const xf_font *cjk = e->have_cjk_font ? &e->cjk_font : NULL;
-        e->font.fallback = e->hcd_font.fallback = e->phn_font.fallback = cjk;
+        e->font.fallback = e->hcd_font.fallback = e->phn_font.fallback = e->jrn_font.fallback = cjk;
         e->card_font.fallback = e->caption_font.fallback = cjk;
     }
 }
@@ -4728,6 +4736,8 @@ int xf_explore(const char *data_dir, const char *const *media_dirs, u32 start_vi
         xf_font_free(&e->hcd_font);
     if (e->have_phn_font)
         xf_font_free(&e->phn_font);
+    if (e->have_jrn_font)
+        xf_font_free(&e->jrn_font);
     if (e->have_caption_font)
         xf_font_free(&e->caption_font);
     if (e->have_cjk_font)
