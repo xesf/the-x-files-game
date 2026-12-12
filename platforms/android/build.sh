@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Android APK, built with the SDK's command-line tools only (no Gradle, no
-# Java): the NDK compiles libxfiles.so per ABI, aapt2 links the manifest
-# and the icons, apksigner signs.
+# Android APK, built with the SDK's command-line tools only (no Gradle):
+# the NDK compiles libxfiles.so per ABI, javac and d8 the one Java class
+# (the activity), aapt2 links the manifest and the icons, apksigner signs.
 #
 #   platforms/android/build.sh [version]     -> build/android/xfiles.apk
 #
@@ -50,8 +50,8 @@ esac
 VCODE=$(echo "$VNAME" | awk -F. '{ print $1 * 10000 + $2 * 100 + $3 }')
 [ "$VCODE" -gt 0 ] || VCODE=1
 
-rm -rf "$OUT/apk"
-mkdir -p "$OUT/apk/lib"
+rm -rf "$OUT/apk" "$OUT/classes" "$OUT/dex"
+mkdir -p "$OUT/apk/lib" "$OUT/classes" "$OUT/dex"
 
 for abi in $ABIS; do
     cmake -S "$HERE" -B "$OUT/$abi" -G Ninja \
@@ -65,6 +65,11 @@ for abi in $ABIS; do
     "$NDK"/toolchains/llvm/prebuilt/*/bin/llvm-strip "$OUT/apk/lib/$abi/libxfiles.so"
 done
 
+javac -Xlint:-options --release 11 -classpath "$ANDROID_JAR" -d "$OUT/classes" \
+    $(find "$HERE/java" -name '*.java')
+"$BT/d8" --release --min-api "$MIN_SDK" --lib "$ANDROID_JAR" --output "$OUT/dex" \
+    $(find "$OUT/classes" -name '*.class')
+
 "$BT/aapt2" compile --dir "$HERE/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$ANDROID_JAR" \
     --manifest "$HERE/AndroidManifest.xml" -R "$OUT/res.zip" \
@@ -72,7 +77,8 @@ done
     --version-code "$VCODE" --version-name "$VNAME"
 
 # Native libraries go in uncompressed, so they can be mapped in place.
-(cd "$OUT/apk" && zip -q -X -0 -r "$OUT/unsigned.apk" lib)
+cp "$OUT/dex/classes.dex" "$OUT/apk/"
+(cd "$OUT/apk" && zip -q -X "$OUT/unsigned.apk" classes.dex && zip -q -X -0 -r "$OUT/unsigned.apk" lib)
 # 16 KB pages (Android 15 devices) need build-tools 35's -P; older ones
 # page-align for 4 KB only.
 if "$BT/zipalign" 2>&1 | grep -q -- '-P'; then PAGE="-P 16"; else PAGE="-p"; fi

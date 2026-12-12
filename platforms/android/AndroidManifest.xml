@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- versionCode and versionName are set by build.sh from the version.
-     No Java: the system's NativeActivity loads libxfiles.so. -->
+     XFilesActivity is the system's NativeActivity, which loads
+     libxfiles.so, with a view for the on-screen keyboard. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.xesf.xfiles"
     android:installLocation="auto">
@@ -11,7 +12,7 @@
     <application
         android:label="X-Files engine"
         android:icon="@mipmap/ic_launcher"
-        android:hasCode="false"
+        android:hasCode="true"
         android:isGame="true"
         android:appCategory="game"
         android:allowBackup="false">
@@ -19,12 +20,12 @@
         <!-- The game goes in the app's folder on shared storage,
              Android/data/io.github.xesf.xfiles/files/game/. -->
         <activity
-            android:name="android.app.NativeActivity"
+            android:name=".XFilesActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
-            android:windowSoftInputMode="adjustNothing"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustNothing"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
             <meta-data android:name="android.app.lib_name" android:value="xfiles" />
             <intent-filter>

@@ -167,7 +167,7 @@ android-data:
 	for l in $(ANDROID_LANGS); do $(ADB) push "$(GAME_DIR)/$$l" $(ANDROID_GAME)/ || exit 1; done
 
 android-run:
-	$(ADB) shell am start -n io.github.xesf.xfiles/android.app.NativeActivity
+	$(ADB) shell am start -n io.github.xesf.xfiles/.XFilesActivity
 	$(ADB) logcat -s xfiles
 
 # Release packaging (macOS): a universal app bundle and a zip with the
