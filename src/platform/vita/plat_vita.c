@@ -337,14 +337,23 @@ int plat_text_input(const char *title, const char *initial, int password, int cl
     return 1;
 }
 
+/* The input is read once each time the queue runs dry, and the next call
+ * then says there is nothing more: a stick held over keeps adding pointer
+ * moves, and the engine's `while (plat_poll(...))` would never get to draw
+ * a frame. */
 int plat_poll(plat_event *ev)
 {
+    static int pumped;
     if (g_ime_open)
         ime_poll();
-    if (g_ev_tail == g_ev_head && !g_ime_open)
+    if (g_ev_tail == g_ev_head && !g_ime_open && !pumped) {
         pump_input();
-    if (g_ev_tail == g_ev_head)
+        pumped = 1;
+    }
+    if (g_ev_tail == g_ev_head) {
+        pumped = 0;
         return 0;
+    }
     *ev = g_events[g_ev_tail];
     g_ev_tail = (g_ev_tail + 1) % EVENT_QUEUE_SIZE;
     return 1;
