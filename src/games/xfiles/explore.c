@@ -2899,10 +2899,11 @@ static void draw(explorer *e, int mx, int my)
         int cx = PICTURE_X, cy = PICTURE_Y, cw = PICTURE_W, ch = PICTURE_H;
         if (f) {
             /* Scene clips fill the picture area; other clips (logos, titles)
-             * are centred on the screen. */
+             * are centred on the screen, and so is every clip of the intro,
+             * the 600x240 teaser at (20, 120) (0x408AE0 -> 0x4564A0). */
             int w = XF_MIN(e->player.video.width, SCREEN_W), h = XF_MIN(e->player.video.height, SCREEN_H);
             int x0 = (SCREEN_W - w) / 2, y0 = (SCREEN_H - h) / 2;
-            if (w == PICTURE_W && h == PICTURE_H) {
+            if (w == PICTURE_W && h == PICTURE_H && e->in_menu != -1) {
                 x0 = PICTURE_X;
                 y0 = PICTURE_Y;
             }

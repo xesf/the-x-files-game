@@ -103,8 +103,12 @@ second (`0x461680`, `0x4616F0`).
 The clips have different sizes: the Fox logo is 140×144, the HyperBole
 logo and the title 560×400, the teaser 600×240. Our engine plays the
 intro before a new game (`xfiles --explore <game> 0`; set
-`XF_SKIP_INTRO=1` to skip it) and centres clips that are not 600×240.
-Where the original places them is not yet read from the code.
+`XF_SKIP_INTRO=1` to skip it) and centres the intro's clips.
+The intro (`play_intro_sequence`, 0x471820) plays each clip through
+0x408AE0, which centres it on the 640×480 screen (0x4564A0): the Fox
+logo at (250, 168), the HyperBole logo and the title at (40, 40), and
+the 600×240 teaser at (20, 120), lower than the scenes' picture at
+(20, 90). Our engine does the same.
 
 ## Main menu
 
