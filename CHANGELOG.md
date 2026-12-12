@@ -5,6 +5,8 @@ All notable changes to this project.
 ## Unreleased
 
 - Fixed: on the Vita, moving the pointer with a stick froze the game until the stick was let go.
+- Fixed: on Android, the on-screen keyboard did not open for a save slot or a login, and what was typed did not reach the game. It now opens when you tap a text field and closes when the field is done.
+- Fixed: Save, Load, Options and Help opened from the menu while a clip was paused showed the clip again after a click, and took no typing.
 - Vita and Android: Start on the main menu no longer quits; use the menu's Quit.
 - Android: an APK for phones, tablets and Android handhelds (`make android`). The touch screen, gamepads, a mouse and a keyboard all work; the game goes in the app's folder, `Android/data/io.github.xesf.xfiles/files/game/`.
 - The camera works like the original's: each click on the view takes a photo of what is under the viewfinder, the viewfinder shows the photos left, and a full camera (24 photos) only sounds `DeadShtr.amv`.

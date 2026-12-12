@@ -85,9 +85,10 @@ make android-run               # start it and show its log
 ```
 
 This builds an APK for arm64-v8a, armeabi-v7a and x86_64 with the
-Android SDK's command-line tools only: the NDK, CMake, `aapt2` and
-`apksigner`, with no Gradle and no Java code. It needs Android 8.0 or
-later. Set `ANDROID_HOME` if the SDK is not in `~/Library/Android/sdk`,
+Android SDK's command-line tools only: the NDK, CMake, `aapt2`, `d8` and
+`apksigner`, with no Gradle. `javac` (JDK 11 or later) compiles the one
+Java class, the activity, which gives the on-screen keyboard a view to
+type into. It needs Android 8.0 or later. Set `ANDROID_HOME` if the SDK is not in `~/Library/Android/sdk`,
 and `ABIS=arm64-v8a` to build only one. Without a release key
 (`ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`) it is
 signed with a debug key made in `build/android/`. With more than one
@@ -108,7 +109,9 @@ clicks, B right-clicks, Start and Back are Escape, and Select is F1. The
 d-pad moves between the things that take a click, X clicks too, Y shows
 the inventory, and L1 and R1 step to the previous and next one. A mouse
 and a keyboard work as on a PC. Clicking a text field with no keyboard
-attached opens the on-screen one. The frame keeps its proportions,
+attached opens the on-screen one: what is typed goes into the field as
+key presses, the action key is Enter, and the keyboard closes when the
+field loses the focus or its screen closes. Back closes it too. The frame keeps its proportions,
 centred, and the system scales it to the screen. In the background the
 game stops, its sound and clock included. Without `cour.ttf` in the game
 folder, the location captions use the system's Cutive Mono. The log is
