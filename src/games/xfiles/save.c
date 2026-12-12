@@ -210,6 +210,19 @@ int game_save_mem(game *g, const char *name, u8 **out, size_t *size)
     w_end(&w, c);
 
     w_u32s(&w, "PHOT", g->photos, g->photo_count);
+    {
+        /* Each photo's time and part of the frame, after PHOT. */
+        u32 fr[GAME_MAX_PHOTOS * 5];
+        for (k = 0; k < g->photo_count; k++) {
+            const game_photo_frame *f = &g->photo_frames[k];
+            fr[k * 5] = f->time_ms;
+            fr[k * 5 + 1] = (u32)(i32)f->left;
+            fr[k * 5 + 2] = (u32)(i32)f->top;
+            fr[k * 5 + 3] = (u32)(i32)f->right;
+            fr[k * 5 + 4] = (u32)(i32)f->bottom;
+        }
+        w_u32s(&w, "PHFR", fr, g->photo_count * 5);
+    }
     w_u32s(&w, "NOTE", g->pda_notes, g->pda_note_count);
     w_u32s(&w, "KITI", g->kit_icons, g->kit_count);
     w_u32s(&w, "EVID", g->evidence, g->evidence_count);
@@ -444,6 +457,18 @@ int game_load_mem(game *g, const u8 *data, size_t size)
             }
         } else if (memcmp(tag, "PHOT", 4) == 0) {
             g->photo_count = r_u32s(&c, g->photos, GAME_MAX_PHOTOS);
+            memset(g->photo_frames, 0, sizeof(g->photo_frames)); /* older saves: whole frames */
+        } else if (memcmp(tag, "PHFR", 4) == 0) {
+            u32 fr[GAME_MAX_PHOTOS * 5];
+            int n = r_u32s(&c, fr, GAME_MAX_PHOTOS * 5) / 5;
+            for (k = 0; k < n; k++) {
+                game_photo_frame *f = &g->photo_frames[k];
+                f->time_ms = fr[k * 5];
+                f->left = (i16)fr[k * 5 + 1];
+                f->top = (i16)fr[k * 5 + 2];
+                f->right = (i16)fr[k * 5 + 3];
+                f->bottom = (i16)fr[k * 5 + 4];
+            }
         } else if (memcmp(tag, "NOTE", 4) == 0) {
             g->pda_note_count = r_u32s(&c, g->pda_notes, GAME_MAX_NOTES);
         } else if (memcmp(tag, "KITI", 4) == 0) {

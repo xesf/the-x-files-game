@@ -145,10 +145,14 @@ static void apply_object(game *g, const xf_neo_db *x, const xf_neo_entry *e)
         b = xf_neo_blob(x, &r);
         if (g->photo_count < GAME_MAX_PHOTOS) {
             u32 media = xf_neo_u32(&r);
-            xf_neo_u32(&r);
-            xf_neo_u16(&r);
-            xf_neo_u32(&r);
-            xf_neo_u16(&r);
+            game_photo_frame *f = &g->photo_frames[g->photo_count];
+            f->time_ms = xf_neo_u32(&r);
+            f->left = (i16)xf_neo_u16(&r);
+            f->top = (i16)xf_neo_u16(&r);
+            f->right = (i16)xf_neo_u16(&r);
+            f->bottom = (i16)xf_neo_u16(&r);
+            if (f->left == 0 && f->top == 0 && f->right == 300 && f->bottom == 240)
+                f->right = 0; /* the whole picture (TakePhoto) */
             xf_neo_u8(&r);
             if (xf_neo_u8(&r))
                 g->photo_downloaded |= 1u << g->photo_count;
@@ -433,13 +437,13 @@ static u32 x_id_blob(xbuf *b, const u32 *ids, int n)
     return at;
 }
 
-/* The camera's picture of a photo: the media's still, scaled to 80 x 60,
- * or grey when the media is not at hand. */
-static void photo_pixels(game *g, u32 media, u32 *out)
+/* The camera's picture of a photo: the part of the media's frame it
+ * shows, scaled to 80 x 60, or grey when the media is not at hand. */
+static void photo_pixels(game *g, u32 media, const game_photo_frame *fr, u32 *out)
 {
     vc_asset_ref a;
     xf_image img;
-    int j, x, y;
+    int j, x, y, area[4];
     memset(&img, 0, sizeof(img));
     if (vc_read_asset_ref(&g->db, media, &a) == 0)
         for (j = 0; j < a.entry_count && !img.pixels; j++) {
@@ -468,7 +472,8 @@ static void photo_pixels(game *g, u32 media, u32 *out)
                     (img.pixels = calloc((size_t)t->width * t->height, 4))) {
                     img.width = t->width;
                     img.height = t->height;
-                    if (xf_movie_frame_at(&mov, m->start, img.pixels, img.width, img.height) != 0) {
+                    if (xf_movie_frame_at(&mov, fr->time_ms ? fr->time_ms : m->start, img.pixels, img.width,
+                                          img.height) != 0) {
                         free(img.pixels);
                         memset(&img, 0, sizeof(img));
                     }
@@ -476,10 +481,12 @@ static void photo_pixels(game *g, u32 media, u32 *out)
                 xf_mov_close(&mov);
             }
         }
+    game_photo_area(fr, img.width, img.height, area);
     for (y = 0; y < X_THUMB_H; y++)
         for (x = 0; x < X_THUMB_W; x++)
             out[y * X_THUMB_W + x] =
-                img.pixels ? img.pixels[(y * img.height / X_THUMB_H) * img.width + x * img.width / X_THUMB_W]
+                img.pixels ? img.pixels[(size_t)(area[1] + y * (area[3] - area[1]) / X_THUMB_H) * img.width +
+                                        area[0] + x * (area[2] - area[0]) / X_THUMB_W]
                            : 0x808080;
     free(img.pixels);
 }
@@ -690,15 +697,19 @@ int game_save_x_mem(game *g, u8 **out, size_t *size)
     for (k = 0; k < g->photo_count; k++) {
         static u32 px[X_THUMB_W * X_THUMB_H];
         xbuf p = { NULL, 0, 0, 0 };
+        const game_photo_frame *fr = &g->photo_frames[k];
         u32 at = x_record(&b);
         size_t f = x_blob_field(&b);
         x_add(&cls[3], next++, at);
         x_u32(&b, g->photos[k]);
-        x_u32(&b, 0);
-        x_u16(&b, 0), x_u16(&b, 0), x_u16(&b, 300), x_u16(&b, 240);
+        x_u32(&b, fr->time_ms);
+        if (fr->right > fr->left && fr->bottom > fr->top)
+            x_u16(&b, (u16)fr->left), x_u16(&b, (u16)fr->top), x_u16(&b, (u16)fr->right), x_u16(&b, (u16)fr->bottom);
+        else
+            x_u16(&b, 0), x_u16(&b, 0), x_u16(&b, 300), x_u16(&b, 240);
         x_u8(&b, (u32)g->disc);
         x_u8(&b, (g->photo_downloaded >> k) & 1);
-        photo_pixels(g, g->photos[k], px);
+        photo_pixels(g, g->photos[k], fr, px);
         photo_pict(&p, px);
         x_blob_data(&b, f, &p);
         b.error |= p.error;

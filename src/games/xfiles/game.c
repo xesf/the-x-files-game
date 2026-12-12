@@ -2769,6 +2769,45 @@ u32 game_photo_at(game *g, int slot)
     return i >= 0 && i < g->photo_count ? g->photos[i] : 0;
 }
 
+const game_photo_frame *game_photo_frame_at(game *g, int slot)
+{
+    int i = slot < 0 ? g->photo_selected : photo_index(g, slot);
+    return i >= 0 && i < g->photo_count ? &g->photo_frames[i] : NULL;
+}
+
+void game_photo_area(const game_photo_frame *f, int w, int h, int area[4])
+{
+    area[0] = area[1] = 0;
+    area[2] = w;
+    area[3] = h;
+    if (f && f->right > f->left && f->bottom > f->top) {
+        area[0] = XF_CLAMP(f->left, 0, w);
+        area[1] = XF_CLAMP(f->top, 0, h);
+        area[2] = XF_CLAMP(f->right, 0, w);
+        area[3] = XF_CLAMP(f->bottom, 0, h);
+        if (area[2] <= area[0] || area[3] <= area[1]) { /* outside the frame: all of it */
+            area[0] = area[1] = 0;
+            area[2] = w;
+            area[3] = h;
+        }
+    }
+}
+
+/* 0x4DE240 counts the photos (0x4D2C20) and takes one under 24. */
+int game_photos_left(const game *g) { return GAME_MAX_PHOTOS - g->photo_count; }
+
+int game_take_photo(game *g, u32 media, const game_photo_frame *frame)
+{
+    static const game_photo_frame whole = { 0, 0, 0, 0, 0 };
+    if (!media || g->photo_count >= GAME_MAX_PHOTOS)
+        return 0;
+    xf_info("photo %d of media %u", g->photo_count + 1, media);
+    g->photo_downloaded &= ~(1u << g->photo_count);
+    g->photo_frames[g->photo_count] = frame ? *frame : whole;
+    g->photos[g->photo_count++] = media;
+    return 1;
+}
+
 static int photo_function(game *g, const char *name, int argc, const vc_operand *args)
 {
     if (strcmp(name, "PhotoInit") == 0) {
@@ -2795,6 +2834,8 @@ static int photo_function(game *g, const char *name, int argc, const vc_operand 
         if (i >= 0 && i < g->photo_count) {
             u32 low = g->photo_downloaded & ((1u << i) - 1), high = g->photo_downloaded >> (i + 1);
             memmove(&g->photos[i], &g->photos[i + 1], sizeof(g->photos[0]) * (size_t)(g->photo_count - i - 1));
+            memmove(&g->photo_frames[i], &g->photo_frames[i + 1],
+                    sizeof(g->photo_frames[0]) * (size_t)(g->photo_count - i - 1));
             g->photo_count--;
             g->photo_downloaded = low | (high << i);
             g->photo_selected = -1;
@@ -4636,12 +4677,10 @@ static int host_call_function(void *user, const vc_action *a)
         return 1;
     }
     /* 0x4BCCC0 fn_TakePhoto(media): 0x4D8FE0 Camera_take_photo keeps
-     * the picture in the camera, up to 24, for the computer to download. */
+     * the whole picture in the camera, up to 24, for the computer to
+     * download. */
     if (strcmp(name, "TakePhoto") == 0 && argc == 1) {
-        if (g->photo_count < GAME_MAX_PHOTOS) {
-            g->photo_downloaded &= ~(1u << g->photo_count);
-            g->photos[g->photo_count++] = (u32)arg_value(g, &args[0]);
-        }
+        game_take_photo(g, (u32)arg_value(g, &args[0]), NULL);
         return 1;
     }
     if (photo_function(g, name, argc, args))

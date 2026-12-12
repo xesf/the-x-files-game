@@ -84,6 +84,14 @@ typedef struct {
 
 #define GAME_MAX_LABELS 64
 #define GAME_MAX_PHOTOS 24
+
+/* What a photo shows (0x4DED80): a time in its media and the part of the
+ * frame under the viewfinder, in the frame's pixels. A time of 0 is the
+ * media's own start; right <= left is the whole frame. */
+typedef struct {
+    u32 time_ms;
+    i16 left, top, right, bottom;
+} game_photo_frame;
 #define GAME_MAX_EVIDENCE 32
 /* The Artificial Intuition icon (a VCEvidenceIcon) in the inventory row. */
 #define GAME_AI_ICON 56185
@@ -211,6 +219,7 @@ typedef struct {
     u32 evidence[GAME_MAX_EVIDENCE];  /* evidence icons shown, for kinds 8/9 */
     int evidence_count;
     u32 photos[GAME_MAX_PHOTOS]; /* TakePhoto: media of each photo */
+    game_photo_frame photo_frames[GAME_MAX_PHOTOS];
     int photo_count;
     u32 photo_downloaded;            /* bit per photo: on the computer */
     int photo_scroll, photo_selected; /* the photo screen */
@@ -325,6 +334,16 @@ int game_click_evidence(game *g, u32 id);
 /* The photo screen: the photo of thumbnail slot 0..19, or the enlarged
  * one (slot -1); 0 for none. */
 u32 game_photo_at(game *g, int slot);
+/* The same photo's time and part of the frame. */
+const game_photo_frame *game_photo_frame_at(game *g, int slot);
+/* The camera's shutter (0x4DE240): keeps a photo of the media, up to 24.
+ * 0 when the camera is full. */
+int game_take_photo(game *g, u32 media, const game_photo_frame *frame);
+/* Photos the camera can still take (24 less those it holds). */
+int game_photos_left(const game *g);
+/* The part of a w by h frame a photo shows, clipped to the frame:
+ * left, top, right, bottom in area. */
+void game_photo_area(const game_photo_frame *f, int w, int h, int area[4]);
 
 /* Extra start time of a clip in ms (PrepBombTime), 0 for most. */
 u32 game_clip_offset(const game *g, u32 asset);

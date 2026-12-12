@@ -206,6 +206,7 @@ typedef struct {
     u32 clip_stop_serial;
     struct {
         u32 asset;
+        game_photo_frame frame;
         xf_image img;
     } photo_cache[GAME_MAX_PHOTOS]; /* the photo screen's pictures */
     u32 pause_from;       /* when the pause started, 0 when running */
@@ -575,8 +576,9 @@ static void use_pff(explorer *e, const char *path)
 }
 
 /* The picture of one media reference: a PICT in a PFF bundle, or a frame
- * of the navigation movie (w by h). */
-static void load_asset_picture(explorer *e, u32 asset, int w, int h, xf_image *img)
+ * of the navigation movie (w by h), at time_ms in the movie or, for 0,
+ * at the media's start. */
+static void load_asset_picture_at(explorer *e, u32 asset, int w, int h, u32 time_ms, xf_image *img)
 {
     vc_asset_ref a;
     int j;
@@ -620,12 +622,17 @@ static void load_asset_picture(explorer *e, u32 asset, int w, int h, xf_image *i
             img->pixels = calloc((size_t)w * h, 4);
             img->width = w;
             img->height = h;
-            if (img->pixels && xf_movie_frame_at(&e->nav, m->start, img->pixels, w, h) != 0) {
+            if (img->pixels && xf_movie_frame_at(&e->nav, time_ms ? time_ms : m->start, img->pixels, w, h) != 0) {
                 free(img->pixels);
                 memset(img, 0, sizeof(*img));
             }
         }
     }
+}
+
+static void load_asset_picture(explorer *e, u32 asset, int w, int h, xf_image *img)
+{
+    load_asset_picture_at(e, asset, w, h, 0, img);
 }
 
 /* An item's enabled pictures, each drawn over the one before (the PDA
@@ -743,11 +750,22 @@ static void blit_scaled(explorer *e, const xf_image *img, int x0, int y0, int w,
     }
 }
 
-static const xf_image *photo_picture(explorer *e, u32 asset)
+static int same_frame(const game_photo_frame *a, const game_photo_frame *b)
 {
-    int i, free_slot = -1;
+    return a->time_ms == b->time_ms && a->left == b->left && a->top == b->top && a->right == b->right &&
+           a->bottom == b->bottom;
+}
+
+/* A photo's picture: the part of its media's frame it shows. */
+static const xf_image *photo_picture(explorer *e, u32 asset, const game_photo_frame *frame)
+{
+    static const game_photo_frame whole = { 0, 0, 0, 0, 0 };
+    int i, free_slot = -1, area[4];
+    xf_image *img;
+    if (!frame)
+        frame = &whole;
     for (i = 0; i < GAME_MAX_PHOTOS; i++) {
-        if (e->photo_cache[i].asset == asset)
+        if (e->photo_cache[i].asset == asset && same_frame(&e->photo_cache[i].frame, frame))
             return &e->photo_cache[i].img;
         if (!e->photo_cache[i].asset && free_slot < 0)
             free_slot = i;
@@ -755,11 +773,27 @@ static const xf_image *photo_picture(explorer *e, u32 asset)
     if (free_slot < 0) { /* full: drop the first */
         free(e->photo_cache[0].img.pixels);
         memmove(&e->photo_cache[0], &e->photo_cache[1], sizeof(e->photo_cache[0]) * (GAME_MAX_PHOTOS - 1));
+        memset(&e->photo_cache[GAME_MAX_PHOTOS - 1], 0, sizeof(e->photo_cache[0]));
         free_slot = GAME_MAX_PHOTOS - 1;
     }
     e->photo_cache[free_slot].asset = asset;
-    load_asset_picture(e, asset, 0, 0, &e->photo_cache[free_slot].img);
-    return &e->photo_cache[free_slot].img;
+    e->photo_cache[free_slot].frame = *frame;
+    img = &e->photo_cache[free_slot].img;
+    load_asset_picture_at(e, asset, 0, 0, frame->time_ms, img);
+    game_photo_area(frame, img->width, img->height, area);
+    if (img->pixels && (area[0] || area[1] || area[2] != img->width || area[3] != img->height)) {
+        int w = area[2] - area[0], h = area[3] - area[1], y;
+        u32 *px = malloc((size_t)w * h * 4);
+        if (px) {
+            for (y = 0; y < h; y++)
+                memcpy(&px[(size_t)y * w], &img->pixels[(size_t)(area[1] + y) * img->width + area[0]], (size_t)w * 4);
+            free(img->pixels);
+            img->pixels = px;
+            img->width = w;
+            img->height = h;
+        }
+    }
+    return img;
 }
 
 /* The computer's photo screen (layout 15232): the thumbnails in the
@@ -779,10 +813,11 @@ static void draw_photos(explorer *e)
         if (!it || !(asset = game_photo_at(e->g, k)))
             continue;
         r = &it->item.region;
-        blit_scaled(e, photo_picture(e, asset), r->left, r->top, r->right - r->left, r->bottom - r->top);
+        blit_scaled(e, photo_picture(e, asset, game_photo_frame_at(e->g, k)), r->left, r->top, r->right - r->left,
+                    r->bottom - r->top);
     }
     if ((asset = game_photo_at(e->g, -1)))
-        blit_scaled(e, photo_picture(e, asset), big->item.region.left, big->item.region.top,
+        blit_scaled(e, photo_picture(e, asset, game_photo_frame_at(e->g, -1)), big->item.region.left, big->item.region.top,
                     big->item.region.right - big->item.region.left, big->item.region.bottom - big->item.region.top);
 }
 
