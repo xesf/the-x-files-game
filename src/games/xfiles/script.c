@@ -800,6 +800,12 @@ static int expect(game *g, const char *what, long a, long b, int have_b)
     }
     if (strcmp(what, "message") == 0)
         return g->ask == (u32)a;
+    if (strcmp(what, "quit") == 0) { /* expect quit 1: the window was asked to close */
+        int quit = g->ui_request == GAME_UI_QUIT;
+        if (quit)
+            g->ui_request = GAME_UI_NONE;
+        return quit == (a != 0);
+    }
     if (strcmp(what, "checkpoint") == 0)
         return (g->checkpoint != NULL) == (a != 0);
     if (strcmp(what, "var") == 0 && have_b)
@@ -971,6 +977,8 @@ static int run_src(script *s, const char *path, script_src *src, int quiet)
                 game_answer(g, strcmp(what, "yes") == 0 || strcmp(what, "ok") == 0);
         } else if (strcmp(cmd, "previous") == 0) {
             ok = game_load_previous(g) == 0;
+        } else if (strcmp(cmd, "quit") == 0) {
+            game_quit(g); /* the menu's Quit */
         } else if (strcmp(cmd, "open") == 0 && sscanf(line, "%*s %ld", &a) == 1) {
             /* An interface layout, as the menu's Options and Help open them. */
             game_open_layout(g, (u32)a);
@@ -1183,8 +1191,8 @@ static int run_src(script *s, const char *path, script_src *src, int quiet)
         if (g->ui_request == GAME_UI_LOAD) {
             g->ui_request = GAME_UI_NONE;
             ok = ok && game_load_slot(g, g->load_slot) == 0;
-        } else if (g->ui_request != GAME_UI_NONE)
-            g->ui_request = GAME_UI_NONE;
+        } else if (g->ui_request != GAME_UI_NONE && g->ui_request != GAME_UI_QUIT)
+            g->ui_request = GAME_UI_NONE; /* a quit waits for `expect quit` */
         /* Clips end with the step, unless `clips on` lets the window play
          * them (until `skip` or until they end). */
         if (!s->keep_clips && !hold_clip && !(s->watch && shot_next(src)))

@@ -103,9 +103,9 @@ typedef struct {
 #define GAME_PREFS 24
 
 /* Requests from the game to the window. */
-enum { GAME_UI_NONE, GAME_UI_MENU, GAME_UI_GAME, GAME_UI_LOAD };
+enum { GAME_UI_NONE, GAME_UI_MENU, GAME_UI_GAME, GAME_UI_LOAD, GAME_UI_QUIT };
 /* What a yes to game_ask does. */
-enum { GAME_ASK_OK, GAME_ASK_SAVE, GAME_ASK_RESTORE };
+enum { GAME_ASK_OK, GAME_ASK_SAVE, GAME_ASK_RESTORE, GAME_ASK_QUIT };
 #define GAME_MAX_NOTES 128
 #define GAME_MAX_EMAILS 64
 #define GAME_EMAIL_ROWS 8
@@ -278,6 +278,7 @@ typedef struct {
     char slot_names[3][24];
     int slot_used[3];
     int ui_request;          /* GAME_UI_*: what the window should do next */
+    int quit_after_save;     /* the Save screen was opened to save before quitting */
     u32 ask;                 /* engine string of a question for the player, or 0 */
     int ask_action;          /* GAME_ASK_*: what a yes does */
     xf_strings engine_strings; /* xfilese.dll: the engine's messages */
@@ -510,6 +511,9 @@ void game_slot_path(const game *g, int slot, char *out, size_t size);
 int game_load_slot(game *g, int slot);
 void game_set_previous(game *g, int slot);
 int game_load_previous(game *g);
+/* Quit (the menu's Quit, Alt+X), through Pref_bSaveGameOnExit: asks to
+ * save, saves, or not; GAME_UI_QUIT asks the window to close. */
+void game_quit(game *g);
 /* A question in a message box: the window shows game_message_text and calls
  * game_answer with the player's choice. */
 void game_message(game *g, u32 text, int action);

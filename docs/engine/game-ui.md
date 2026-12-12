@@ -792,7 +792,7 @@ takes Alt (Option on a Mac) the same way.
 | Alt+`T` | Toggles Transitions (986) |
 | Alt+`V` | Toggles High Quality Video (4210) |
 | Alt+`P` | Pauses or resumes the game's clips, sounds and timers (0x4E02B0) |
-| Alt+`X` | Quits, as the main menu's Quit (0x42A680 mode 4) |
+| Alt+`X` | Quits, as the main menu's Quit (0x42A680 mode 4), with the save-on-exit question |
 | Alt+`S` | 0x42A680 mode 0: a save without the save-on-exit question; not traced further, not in our engine |
 | Alt+`L` | Calls an empty function (0x4AF640) |
 | Shift+Alt+`F`, `H`, `I`, `J` | Developer switches: a display list flag, a display object, a message box with the node and uber variables, stopping the credits. Not in our engine |
@@ -868,6 +868,14 @@ Our saves go to the platform's save folder (`plat_save_dir`), or to
 | Windows | `%APPDATA%\The X-Files`, or `The X-Files` beside the game on Windows 95 |
 | PS Vita | `ux0:data/xfiles/saves` |
 | DOS | `SAVES` beside the game |
+
+Quitting with a game going (the menu's Quit, Alt+X) first reads the
+Options setting `Pref_bSaveGameOnExit` (var 993, 0x47A950). `A`, the
+shipped value, asks string 12, "Do you want to save your current game?":
+Yes saves, then quits, and No quits. `Y` saves without asking, and `N`
+quits at once. The exe saves to the current game's file; ours saves to
+the slot saved or loaded last. With no such slot, the Save screen opens,
+and the game quits once a slot is saved.
 
 The engine's questions (no slot name, overwrite a slot, try again) come
 from `xfilese.dll`. They show in the engine's own dialog box (0x507E00),

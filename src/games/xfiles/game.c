@@ -3465,6 +3465,7 @@ static void slot_close(game *g, int to_menu)
 {
     host_interface(g, g->slot_mode == 'S' ? SAVE_LAYOUT : LOAD_LAYOUT, 1);
     g->slot_mode = 0;
+    g->quit_after_save = 0;
     if (to_menu)
         g->ui_request = GAME_UI_MENU;
 }
@@ -3475,7 +3476,7 @@ static void slot_save(game *g)
 {
     char path[1024], names[3][24];
     const char *name = g->slot_names[g->slot];
-    int i;
+    int i, quit = g->quit_after_save;
     slot_index_read(g, names);
     slot_file(g, name, path, sizeof(path));
     if (game_save_file(g, path, name) == 0) {
@@ -3491,8 +3492,11 @@ static void slot_save(game *g)
         snprintf(names[g->slot], 24, "%s", name);
         slot_index_write(g, names);
         game_set_previous(g, g->slot);
-    }
+    } else
+        quit = 0;
     slot_close(g, 1);
+    if (quit)
+        g->ui_request = GAME_UI_QUIT;
 }
 
 /* 0x4CCAC0: OK on the Save screen checks the name first. */
@@ -3656,6 +3660,58 @@ int game_load_previous(game *g)
     return game_load_slot(g, slot - 1);
 }
 
+/* The slot saved or loaded last, -1 for none. */
+static int previous_slot(const game *g)
+{
+    char path[1024], names[3][24];
+    FILE *f;
+    int slot = 0;
+    snprintf(path, sizeof(path), "%s/previous", g->save_dir);
+    if (!g->save_dir[0] || !(f = fopen(path, "r")))
+        return -1;
+    if (fscanf(f, "%d", &slot) != 1 || slot < 1 || slot > 3)
+        slot = 0;
+    fclose(f);
+    if (!slot)
+        return -1;
+    slot_index_read(g, names);
+    return names[slot - 1][0] ? slot - 1 : -1;
+}
+
+/* Saves the game in the slot used last, as the exe saves to the current
+ * game's file, and quits. With no slot yet, the Save screen opens and the
+ * game quits once a slot is saved. */
+static void quit_save(game *g)
+{
+    int slot = previous_slot(g);
+    char path[1024], names[3][24];
+    if (slot < 0) {
+        game_open_slots(g, 1);
+        g->quit_after_save = 1;
+        return;
+    }
+    slot_index_read(g, names);
+    game_slot_path(g, slot, path, sizeof(path));
+    if (game_save_file(g, path, names[slot]) == 0)
+        g->ui_request = GAME_UI_QUIT;
+    else
+        game_message(g, 21, GAME_ASK_OK);
+}
+
+/* 0x42A680 mode 4 -> 0x47A950: with a game going, Pref_bSaveGameOnExit
+ * (var 993) says what happens first: 'A' asks string 12, "Do you want to
+ * save your current game", 'Y' saves, 'N' quits at once. */
+void game_quit(game *g)
+{
+    i32 pref = game_pref(g, 993);
+    if (!g->view || g->game_over || pref == 'N')
+        g->ui_request = GAME_UI_QUIT;
+    else if (pref == 'Y')
+        quit_save(g);
+    else
+        game_message(g, 12, GAME_ASK_QUIT);
+}
+
 /* A question for the player in a message box (engine strings of
  * xfilese.dll). The window shows it and calls game_answer. */
 void game_message(game *g, u32 text, int action)
@@ -3670,6 +3726,8 @@ const char *game_message_text(game *g)
     if (s)
         return s;
     switch (g->ask) { /* the English DVD release lacks some strings */
+    case 12: return "Do you want to save your current game";
+    case 21: return "There is not enough room on the selected drive to save the game.  Choose another drive or destination.";
     case 31: return "Overwrite existing saved game";
     case 32: return "Please enter a name for your save game.";
     case 38: return "Another saved game slot with this name already exists.  Overwrite existing game";
@@ -3685,6 +3743,12 @@ void game_answer(game *g, int yes)
     g->ask_action = GAME_ASK_OK;
     if (action == GAME_ASK_SAVE && yes)
         slot_save(g);
+    else if (action == GAME_ASK_QUIT) {
+        if (yes)
+            quit_save(g);
+        else
+            g->ui_request = GAME_UI_QUIT;
+    }
     else if (action == GAME_ASK_RESTORE) {
         if (!yes || game_restore_checkpoint(g) != 0)
             g->ui_request = GAME_UI_MENU;

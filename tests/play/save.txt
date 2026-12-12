@@ -55,3 +55,18 @@ answer yes
 expect noiface 82537
 previous                        # the slot used last
 expect view 26186
+
+# Quit asks to save first (Pref_bSaveGameOnExit, 'A' at first):
+# No quits at once.
+quit
+expect message 12               # "Do you want to save your current game?"
+answer no
+expect quit 1
+# Yes saves into the slot used last, then quits.
+set 2383 0
+quit
+answer yes
+expect quit 1
+set 2383 1
+previous
+expect var 2383 0

@@ -3339,7 +3339,7 @@ static int alt_shortcut(explorer *e, int key)
         return 1;
     }
     if (key == 'x') { /* 0x42A680 mode 4, the main menu's Quit */
-        e->running = 0;
+        game_quit(e->g);
         return 1;
     }
     return key == 'l';
@@ -3556,6 +3556,7 @@ static void menu_draw(explorer *e)
                        (size_t)XF_MIN(e->return_img.width, SCREEN_W - 472) * 4);
     }
     draw_episode_label(e);
+    draw_message(e, e->mx, e->my); /* Quit's question shows over the menu */
     draw_cursor(e, e->mx, e->my); /* the game's cross, as everywhere else */
 }
 
@@ -4108,8 +4109,8 @@ static void handle_event(explorer *e, plat_event ev)
             menu_close(e);
             e->from_menu = game_running(e);
             game_open_layout(e->g, item == 4 ? 49738 : 50460);
-        } else if (item == 6) { /* Quit */
-            e->running = 0;
+        } else if (item == 6) { /* Quit: asks to save first (game_quit) */
+            game_quit(e->g);
         }
     } else if (ev.type == PLAT_EV_MOUSE_DOWN && ev.button == PLAT_MOUSE_LEFT && !e->playing && ai_icon_at(e, ev.x, ev.y)) {
         game_click_inventory(e->g, GAME_AI_ICON); /* the hint */
@@ -4265,6 +4266,10 @@ static void run_frame(explorer *e)
     prof_add(PROF_MEDIA, t0);
     if (e->in_menu == -1 && !e->playing && !game_media_pending(e->g) && e->title_next >= e->title_count)
         menu_enter(e);
+    if (e->g->quit_after_save && e->g->slot_mode && e->in_menu == 1) {
+        menu_close(e); /* Quit opened the Save screen, as the menu's Save does */
+        e->from_menu = 1;
+    }
     switch (e->g->ui_request) {
     case GAME_UI_MENU:
         e->g->ui_request = GAME_UI_NONE;
@@ -4278,6 +4283,10 @@ static void run_frame(explorer *e)
         break;
     case GAME_UI_GAME:
         e->g->ui_request = GAME_UI_NONE;
+        break;
+    case GAME_UI_QUIT:
+        e->g->ui_request = GAME_UI_NONE;
+        e->running = 0;
         break;
     }
     /* The game has ended (the credits, or a death with no way back):
