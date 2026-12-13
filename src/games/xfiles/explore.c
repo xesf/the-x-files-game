@@ -3138,7 +3138,13 @@ static void draw_message(explorer *e, int mx, int my)
         blit_keyed(e, box, MSG_X, MSG_Y);
     else
         fill_box(e, MSG_X, MSG_Y, MSG_X + MSG_W, MSG_Y + MSG_H, 0x3C8CC8);
-    xf_text_draw_wrapped(&s, f, 15, MSG_X + 12 + 315 / 2, MSG_Y + 37 + 15, 315, text, 0x000000, 0x000000);
+    /* 0x4050F6: DrawText with DT_CENTER | DT_WORDBREAK | DT_NOPREFIX, so
+     * the lines are centred and the first one's top is the area's top:
+     * its baseline is one ascent down; the lines step by the font's
+     * height (ascent and descent) */
+    xf_text_draw_wrapped(&s, f, 15, MSG_X + 12 + 315 / 2,
+                         MSG_Y + 37 + (int)(f->ascent * 15.0f / f->units_per_em + 0.5f), 315, text, 0x000000,
+                         0x000000);
     for (i = 0; i < (two ? 2 : 1); i++) {
         vc_region r = msg_button(e, i);
         const xf_image *b = &e->msg_btn[two ? 1 + i : 0];

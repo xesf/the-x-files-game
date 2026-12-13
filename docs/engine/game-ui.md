@@ -882,7 +882,11 @@ from `xfilese.dll`. They show in the engine's own dialog box (0x507E00),
 not a Windows message box. The box is the looping clip
 `systemBOXmovie.mov` (54200, 340×140), centred on the screen at
 (150, 170). The text is Courier New 15, black, in a 315×85 area at
-(12, 37) inside the box, with a question mark added to a question. The
+(12, 37) inside the box, with a question mark added to a question. It
+is drawn like all the engine's text (0x4050C0): DrawText with
+`DT_WORDBREAK | DT_NOPREFIX` and an alignment, here `DT_CENTER`, so the
+lines are centred, the first one at the top of the area, each a font's
+height (17 pixels) below the last. The
 buttons are 72×26 pictures at y 95 inside the box: OK (`SysOk`, 72702)
 at x 134, or Yes (`SysYes`, 72700) at x 88 and No (`SysNo`, 72698) at
 x 180. Three-button boxes put them at 42, 134 and 226; the game does
@@ -920,7 +924,6 @@ view's media. It is off by default.
 - The rectangle of a photo in an original `.x` save is used as it is,
   as a part of the media's frame in its pixels; that is not checked
   against the original yet.
-- The question text colour and spacing in the box are estimates.
 - The position of the inventory bar comes from the help texts, not
   from the engine code.
 

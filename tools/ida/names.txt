@@ -604,3 +604,8 @@ data 0x65CFF8 g_cycle_flash_beam  "MWS"
 0x435C00 CharView_click_item  kind 0 triggers, else the click atom
 0x518C80 Inventory_select  item taken in hand; calls Atom_on_select
 0x4DA090 Conversation_again  reply to a question asked again: no-reply chance from the 4th time (5..8 in 10)
+0x4050C0 Text_draw  DrawText with +0xA0 as the alignment (0 DT_CENTER, 1 DT_LEFT, 2 DT_RIGHT) | DT_WORDBREAK | DT_NOPREFIX; +0xA4 0 transparent, 1 opaque
+0x468B60 Text_set_align  sets the alignment (+0xA0) and redraws
+0x40E9D0 Rect_width  right - left
+0x40E820 Rect_height  bottom - top
+0x508C30 SysDialog_place_text  centres the question's 315x85 text area in the 340x140 box, 10 px lower

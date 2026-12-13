@@ -604,5 +604,10 @@ static main()
     set_name(0x435C00, "CharView_click_item", SN_NOWARN);
     set_name(0x518C80, "Inventory_select", SN_NOWARN);
     set_name(0x4DA090, "Conversation_again", SN_NOWARN);
+    set_name(0x4050C0, "Text_draw", SN_NOWARN);
+    set_name(0x468B60, "Text_set_align", SN_NOWARN);
+    set_name(0x40E9D0, "Rect_width", SN_NOWARN);
+    set_name(0x40E820, "Rect_height", SN_NOWARN);
+    set_name(0x508C30, "SysDialog_place_text", SN_NOWARN);
     msg("names applied\n");
 }
