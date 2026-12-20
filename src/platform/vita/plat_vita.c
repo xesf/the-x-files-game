@@ -246,6 +246,10 @@ static void pump_input(void)
             push_event(PLAT_EV_KEY_DOWN, 0, keys[i].key);
             if (keys[i].bit == SCE_CTRL_LTRIGGER) /* L: Shift+Tab, the previous one */
                 g_events[(g_ev_head + EVENT_QUEUE_SIZE - 1) % EVENT_QUEUE_SIZE].mods = PLAT_MOD_SHIFT;
+            /* the d-pad as Ctrl+arrows: it steps the pointer between the
+             * things that take a click, and never takes an exit by itself */
+            if (keys[i].bit & (SCE_CTRL_LEFT | SCE_CTRL_RIGHT | SCE_CTRL_UP | SCE_CTRL_DOWN))
+                g_events[(g_ev_head + EVENT_QUEUE_SIZE - 1) % EVENT_QUEUE_SIZE].mods = PLAT_MOD_CTRL;
         }
         if (released & keys[i].bit)
             push_event(PLAT_EV_KEY_UP, 0, keys[i].key);

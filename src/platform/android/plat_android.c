@@ -204,8 +204,11 @@ static void hide_soft_keyboard(void)
     g_soft_keyboard = 0;
 }
 
-/* Gamepad buttons. Returns 1 when the key was one. */
-static int pad_key(int32_t code, int down)
+/* Gamepad buttons. Returns 1 when the key was one. `arrows` are the
+ * modifiers of the d-pad's arrows: Ctrl for a gamepad's, so they step
+ * the pointer between the things that take a click and never take an
+ * exit by themselves; none for a keyboard's. */
+static int pad_key(int32_t code, int down, int arrows)
 {
     switch (code) {
     case AKEYCODE_BUTTON_A:
@@ -226,10 +229,10 @@ static int pad_key(int32_t code, int down)
         push_key(down, PLAT_KEY_ESCAPE, 0);
         return 1;
     case AKEYCODE_BUTTON_SELECT: push_key(down, PLAT_KEY_F1, 0); return 1;
-    case AKEYCODE_DPAD_LEFT: push_key(down, PLAT_KEY_LEFT, 0); return 1;
-    case AKEYCODE_DPAD_RIGHT: push_key(down, PLAT_KEY_RIGHT, 0); return 1;
-    case AKEYCODE_DPAD_UP: push_key(down, PLAT_KEY_UP, 0); return 1;
-    case AKEYCODE_DPAD_DOWN: push_key(down, PLAT_KEY_DOWN, 0); return 1;
+    case AKEYCODE_DPAD_LEFT: push_key(down, PLAT_KEY_LEFT, arrows); return 1;
+    case AKEYCODE_DPAD_RIGHT: push_key(down, PLAT_KEY_RIGHT, arrows); return 1;
+    case AKEYCODE_DPAD_UP: push_key(down, PLAT_KEY_UP, arrows); return 1;
+    case AKEYCODE_DPAD_DOWN: push_key(down, PLAT_KEY_DOWN, arrows); return 1;
     default: return 0;
     }
 }
@@ -318,16 +321,16 @@ static void hat(float hx, float hy)
     int x = hx < -0.5f ? -1 : hx > 0.5f ? 1 : 0, y = hy < -0.5f ? -1 : hy > 0.5f ? 1 : 0;
     if (x != g_hat_x) {
         if (g_hat_x)
-            push_key(0, g_hat_x < 0 ? PLAT_KEY_LEFT : PLAT_KEY_RIGHT, 0);
+            push_key(0, g_hat_x < 0 ? PLAT_KEY_LEFT : PLAT_KEY_RIGHT, PLAT_MOD_CTRL);
         if (x)
-            push_key(1, x < 0 ? PLAT_KEY_LEFT : PLAT_KEY_RIGHT, 0);
+            push_key(1, x < 0 ? PLAT_KEY_LEFT : PLAT_KEY_RIGHT, PLAT_MOD_CTRL);
         g_hat_x = x;
     }
     if (y != g_hat_y) {
         if (g_hat_y)
-            push_key(0, g_hat_y < 0 ? PLAT_KEY_UP : PLAT_KEY_DOWN, 0);
+            push_key(0, g_hat_y < 0 ? PLAT_KEY_UP : PLAT_KEY_DOWN, PLAT_MOD_CTRL);
         if (y)
-            push_key(1, y < 0 ? PLAT_KEY_UP : PLAT_KEY_DOWN, 0);
+            push_key(1, y < 0 ? PLAT_KEY_UP : PLAT_KEY_DOWN, PLAT_MOD_CTRL);
         g_hat_y = y;
     }
 }
@@ -350,10 +353,10 @@ static int32_t on_input(struct android_app *app, AInputEvent *e)
         if (pad && down && AKeyEvent_getRepeatCount(e) > 0)
             return 1;
         if (code >= AKEYCODE_DPAD_UP && code <= AKEYCODE_DPAD_RIGHT)
-            return pad_key(code, down); /* a keyboard's arrows too */
-        if (pad && pad_key(code, down))
+            return pad_key(code, down, pad ? PLAT_MOD_CTRL : 0); /* a keyboard's arrows too */
+        if (pad && pad_key(code, down, PLAT_MOD_CTRL))
             return 1;
-        return keyboard_key(e, down) || pad_key(code, down);
+        return keyboard_key(e, down) || pad_key(code, down, 0);
     }
     if (AInputEvent_getType(e) != AINPUT_EVENT_TYPE_MOTION)
         return 0;

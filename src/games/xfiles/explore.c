@@ -3704,6 +3704,35 @@ typedef struct {
 
 static void handle_event(explorer *e, plat_event ev);
 
+/* Where a click on a hotspot (spot) or a layout item (item) lands on it:
+ * its centre, or else the point nearest the centre that no other one
+ * takes (the last hotspot and the smallest item win). Returns 0 when
+ * every point of it belongs to another. */
+static int nav_reach(game *g, const vc_region *r, const game_spot *spot, const game_iface_item *item, nav_point *p)
+{
+    int cx = (r->left + r->right) / 2, cy = (r->top + r->bottom) / 2;
+    int step = XF_MAX(2, XF_MAX(r->right - r->left, r->bottom - r->top) / 24), x, y, found = 0;
+    long best = 0;
+#define NAV_HITS(px, py) (spot ? game_spot_at(g, px, py) == spot : game_iface_item_at(g, px, py) == item)
+    if (NAV_HITS(cx, cy)) {
+        p->x = cx;
+        p->y = cy;
+        return 1;
+    }
+    for (y = r->top + step / 2; y < r->bottom; y += step)
+        for (x = r->left + step / 2; x < r->right; x += step) {
+            long d = (long)(x - cx) * (x - cx) + (long)(y - cy) * (y - cy);
+            if ((!found || d < best) && NAV_HITS(x, y)) {
+                p->x = x;
+                p->y = y;
+                best = d;
+                found = 1;
+            }
+        }
+#undef NAV_HITS
+    return found;
+}
+
 static int nav_targets(explorer *e, nav_point *t, int max)
 {
     game *g = e->g;
@@ -3735,9 +3764,11 @@ static int nav_targets(explorer *e, nav_point *t, int max)
         const game_iface *d = &g->ifaces[g->iface_count - 1];
         for (i = 0; i < d->count; i++) {
             const vc_region *r = &d->items[i].item.region;
+            nav_point p;
             if (d->items[i].item.triggers && vc_is_enabled(&g->interp, d->items[i].id) &&
-                (r->right - r->left < SCREEN_W || r->bottom - r->top < SCREEN_H))
-                NAV_ADD((r->left + r->right) / 2, (r->top + r->bottom) / 2);
+                (r->right - r->left < SCREEN_W || r->bottom - r->top < SCREEN_H) &&
+                nav_reach(g, r, NULL, &d->items[i], &p))
+                NAV_ADD(p.x, p.y);
         }
         if (lang_tab_shown(e))
             NAV_ADD((LANG_TAB_X0 + LANG_TAB_X1) / 2, (LANG_TAB_Y0 + LANG_TAB_Y1) / 2);
@@ -3756,8 +3787,9 @@ static int nav_targets(explorer *e, nav_point *t, int max)
         NAV_ADD(icon_x(e, i) + ICON_W / 2, ICON_Y + ICON_H / 2);
     if (!e->playing)
         for (i = 0; i < g->spot_count; i++) {
-            const vc_region *r = &g->spots[i].region;
-            NAV_ADD((r->left + r->right) / 2, (r->top + r->bottom) / 2);
+            nav_point p;
+            if (nav_reach(g, &g->spots[i].region, &g->spots[i], NULL, &p))
+                NAV_ADD(p.x, p.y);
         }
     if (e->my >= inv_reveal(e) || game_pref(g, 983) == 'V')
         for (i = 0; i < e->inv_count; i++) {
@@ -3845,11 +3877,11 @@ static int nav_exit(explorer *e, int key)
     for (k = 0; k < n; k++)
         for (i = 0; i < g->spot_count; i++) {
             const game_spot *s = &g->spots[i];
-            if (s->kind == SPOT_NAV && s->region.cursor == want[k]) {
-                int x = (s->region.left + s->region.right) / 2, y = (s->region.top + s->region.bottom) / 2;
+            nav_point p;
+            if (s->kind == SPOT_NAV && s->region.cursor == want[k] && nav_reach(g, &s->region, s, NULL, &p)) {
                 xf_info("key: exit %u", s->id);
-                nav_point_to(e, x, y);
-                game_click(g, x, y);
+                nav_point_to(e, p.x, p.y);
+                game_click(g, p.x, p.y);
                 return 1;
             }
         }
