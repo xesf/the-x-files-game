@@ -106,7 +106,8 @@ folder, saves included.
 The touch screen is the pointer: a short tap clicks, and sliding only
 points. On a gamepad or a handheld, either stick moves the pointer, A
 clicks, B right-clicks, Start and Back are Escape, and Select is F1. The
-d-pad moves between the things that take a click, X clicks too, Y shows
+d-pad moves between the things that take a click (it never takes an
+exit by itself), X clicks too, Y shows
 the inventory, and L1 and R1 step to the previous and next one. A mouse
 and a keyboard work as on a PC. Clicking a text field with no keyboard
 attached opens the on-screen one: what is typed goes into the field as

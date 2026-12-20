@@ -809,6 +809,21 @@ icons, the view's hotspots, the inventory once it shows (I or Triangle
 brings it up) and the AI icon. While a text field has the focus (the
 computer's login, the ING), Tab and Enter go to the field.
 
+In a view the plain arrow keys take the view's exits at once. A
+gamepad's d-pad (the Vita's, and on Android a gamepad's or a hat's)
+arrives as Ctrl+arrows instead, so it only moves the pointer and only a
+click button enters a place: pressing Up to reach a hotspot no longer
+walks into a close-up.
+
+The pointer goes to the centre of a target when a click there lands on
+it. Hotspots overlap, and the last one in the view's lists wins (the
+smallest item of a layout): when the centre belongs to another, the
+pointer goes to the nearest point that does not, and a target that has
+no such point is skipped, as a mouse could not click it either. In the
+database 177 of the 4,442 hotspots of the 1,657 views have their centre
+taken by another; 56 of them are covered entirely, mostly a move under
+another move with the same rectangle, of which the game enables one.
+
 ## The main menu during a game
 
 Two ways open the main menu during a game, also while a clip plays:
