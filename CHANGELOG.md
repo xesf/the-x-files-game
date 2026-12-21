@@ -2,10 +2,12 @@
 
 All notable changes to this project.
 
-## Unreleased
+## 0.5.1 - 2026-12-21
 
 - Fixed: on a gamepad (the Vita, Android), pressing the d-pad to reach a hotspot could walk into a close-up or take an exit. The d-pad now only moves the pointer; A (Cross on the Vita) clicks. The keyboard's arrow keys still take exits.
 - Fixed: the d-pad and Tab sometimes pointed at a hotspot that a click there did not select, because another hotspot covered its centre (177 hotspots in the game). The pointer now goes to a point of the hotspot that takes the click.
+- Questions place their text where the original's box does: the first line starts at the top of the text area.
+- Android builds without a release key are signed with `~/.android/debug.keystore`, so a clean build can still update an installed one.
 
 ## 0.5.0 - 2026-12-12
 
