@@ -91,7 +91,10 @@ Java class, the activity, which gives the on-screen keyboard a view to
 type into. It needs Android 8.0 or later. Set `ANDROID_HOME` if the SDK is not in `~/Library/Android/sdk`,
 and `ABIS=arm64-v8a` to build only one. Without a release key
 (`ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`) it is
-signed with a debug key made in `build/android/`. With more than one
+signed with the usual debug key, `~/.android/debug.keystore` (made there
+if it is missing). An APK signed with one key cannot update an install
+signed with another: uninstalling first also deletes the game data in
+`Android/data/`. With more than one
 device connected, `ADB_SERIAL=<serial>` picks one.
 
 The game files go in the app's folder on shared storage,

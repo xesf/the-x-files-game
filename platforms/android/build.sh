@@ -12,8 +12,9 @@
 # build-tools, a platform and CMake, and a JDK for apksigner and keytool.
 #
 # Signing: ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASS and ANDROID_KEY_ALIAS
-# name a release key. Without them a debug key is made in build/android/,
-# which installs fine but cannot update an APK signed with another key.
+# name a release key. Without them the SDK's usual debug key is used,
+# ~/.android/debug.keystore (made there if missing), so a clean build can
+# still update an installed debug APK.
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -89,8 +90,9 @@ if [ -n "${ANDROID_KEYSTORE:-}" ]; then
     KS_PASS=${ANDROID_KEYSTORE_PASS:?set ANDROID_KEYSTORE_PASS}
     ALIAS=${ANDROID_KEY_ALIAS:?set ANDROID_KEY_ALIAS}
 else
-    KS=$OUT/debug.keystore
+    KS=$HOME/.android/debug.keystore
     KS_PASS=android
+    mkdir -p "$HOME/.android"
     ALIAS=androiddebugkey
     [ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KS_PASS" \
         -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
