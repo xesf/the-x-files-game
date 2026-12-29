@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Android APK, built with the SDK's command-line tools only (no Gradle):
-# the NDK compiles libxfiles.so per ABI, javac and d8 the one Java class
-# (the activity), aapt2 links the manifest and the icons, apksigner signs.
+# the NDK compiles libxfiles.so per ABI, javac and d8 the Java classes
+# (the launcher and the game's activity), aapt2 links the manifest and the icons, apksigner signs.
 #
 #   platforms/android/build.sh [version]     -> build/android/xfiles.apk
 #

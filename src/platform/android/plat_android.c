@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 xesf */
 /* Android backend (NDK): a NativeActivity through android_native_app_glue.
- * Its only Java is XFilesActivity (platforms/android/java), the
- * NativeActivity with a view for the on-screen keyboard to type into.
+ * Its Java (platforms/android/java) is XFilesActivity, the NativeActivity
+ * with a view for the on-screen keyboard to type into, and
+ * LauncherActivity, the first page, which finds and copies the games.
  *
  *   Video     The frame is copied 1:1 into a window buffer of the frame's
  *             height (or width) with the screen's proportions, the rest
@@ -24,9 +25,10 @@
  * looper. In the background the app has no window: presenting waits for
  * it to come back, with the sound paused and the game's clock stopped.
  *
- * The game goes in the app's folder on shared storage,
- * Android/data/<package>/files/game/, the same layout as the "game" folder
- * of the desktop builds; the saves go in files/saves/. Based on the
+ * LauncherActivity gives the game's folder in the intent's "path": one the
+ * player chose, or a copy in the app's folder on the internal storage or an
+ * SD card. The saves go in the app's folder on the internal storage,
+ * Android/data/<package>/files/saves/, wherever the game is. Based on the
  * Android backend of the Alone in the Dark engine (same author). */
 #include <aaudio/AAudio.h>
 #include <android/configuration.h>
@@ -52,6 +54,7 @@ int xf_main(int argc, char **argv);
 
 static struct android_app *g_app;
 static char g_root[512];               /* the app's folder on shared storage */
+static char g_game[1024];              /* the game's folder */
 
 /* the last frame, the window buffer around it, and the window */
 static int g_fw = 640, g_fh = 480;
@@ -697,7 +700,7 @@ int plat_font_path(const char *family, char *out, size_t size)
     for (i = 0; i < sizeof(fonts) / sizeof(fonts[0]); i++) {
         if (strcmp(family, fonts[i].family) != 0)
             continue;
-        snprintf(out, size, "%s/game/%s", data_root(), fonts[i].file);
+        snprintf(out, size, "%s/%s", g_game, fonts[i].file);
         if (access(out, R_OK) == 0)
             return 0;
         snprintf(out, size, "%s", fonts[i].system);
@@ -727,10 +730,40 @@ static void *log_thread(void *arg)
     return NULL;
 }
 
+/* The game's folder: the intent's "path", or files/game/. */
+static void find_game(void)
+{
+    JavaVM *vm = g_app->activity->vm;
+    jobject act = g_app->activity->clazz, intent;
+    jmethodID m;
+    jstring key, val;
+    JNIEnv *env;
+    snprintf(g_game, sizeof(g_game), "%s/game", data_root());
+    if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK)
+        return;
+    m = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, act), "getIntent", "()Landroid/content/Intent;");
+    intent = m ? (*env)->CallObjectMethod(env, act, m) : NULL;
+    if (intent) {
+        m = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, intent), "getStringExtra",
+                                "(Ljava/lang/String;)Ljava/lang/String;");
+        key = (*env)->NewStringUTF(env, "path");
+        val = m && key ? (jstring)(*env)->CallObjectMethod(env, intent, m, key) : NULL;
+        if (val) {
+            const char *s = (*env)->GetStringUTFChars(env, val, NULL);
+            if (s) {
+                snprintf(g_game, sizeof(g_game), "%s", s);
+                (*env)->ReleaseStringUTFChars(env, val, s);
+            }
+        }
+    }
+    if ((*env)->ExceptionCheck(env))
+        (*env)->ExceptionClear(env);
+}
+
 void android_main(struct android_app *app)
 {
     static int fds[2];
-    static char *argv[] = { "xfiles", NULL };
+    static char *argv[] = { "xfiles", "--game", g_game, NULL };
     pthread_t t;
     g_app = app;
     app->onAppCmd = on_command;
@@ -743,10 +776,9 @@ void android_main(struct android_app *app)
         pthread_create(&t, NULL, log_thread, fds);
     }
     atexit(finish_activity);
-    /* main looks for a folder named "game" in the current folder */
-    if (chdir(data_root()) != 0)
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, "cannot enter %s", data_root());
-    xf_main(1, argv);
+    find_game();
+    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "game folder: %s", g_game);
+    xf_main(3, argv);
     /* The engine keeps its state in globals: a new start needs a new
      * process. */
     exit(0);
