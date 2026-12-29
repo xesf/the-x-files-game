@@ -26,9 +26,9 @@ Android.
    game folder. On the Vita, copy the game files to `ux0:data/xfiles`. The
    DVD edition's `vob` folder plays too: keep it inside the game folder.
    Under DOS, pass the folder: `XFILES --explore C:\XFILES 0 1`.
-   On Android, install the APK, start it once, then copy the game files
-   to `Android/data/io.github.xesf.xfiles/files/game/` on the device's
-   storage.
+   On Android, install the APK, copy the game files to a folder on the
+   device or on an SD card, then start the app and choose that folder. It
+   can play the game from there, or copy it into the app.
 3. Start the program. The macOS app is not signed: the first time, open
    it with Control-click > Open.
 

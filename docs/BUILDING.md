@@ -86,9 +86,9 @@ make android-run               # start it and show its log
 
 This builds an APK for arm64-v8a, armeabi-v7a and x86_64 with the
 Android SDK's command-line tools only: the NDK, CMake, `aapt2`, `d8` and
-`apksigner`, with no Gradle. `javac` (JDK 11 or later) compiles the one
-Java class, the activity, which gives the on-screen keyboard a view to
-type into. It needs Android 8.0 or later. Set `ANDROID_HOME` if the SDK is not in `~/Library/Android/sdk`,
+`apksigner`, with no Gradle. `javac` (JDK 11 or later) compiles the Java
+classes: the launcher, and the game's activity, which gives the on-screen
+keyboard a view to type into. It needs Android 8.0 or later. Set `ANDROID_HOME` if the SDK is not in `~/Library/Android/sdk`,
 and `ABIS=arm64-v8a` to build only one. Without a release key
 (`ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`) it is
 signed with the usual debug key, `~/.android/debug.keystore` (made there
@@ -97,14 +97,36 @@ signed with another: uninstalling first also deletes the game data in
 `Android/data/`. With more than one
 device connected, `ADB_SERIAL=<serial>` picks one.
 
-The game files go in the app's folder on shared storage,
-`Android/data/io.github.xesf.xfiles/files/game/`, laid out like the
-`game` folder of the desktop builds: the files of one release, or one
-folder per language. `android-data` copies the language folders named in
-`ANDROID_LANGS`. A language folder without `XFILES.HDB` and `XFILES.GAM`
-needs them from another CD release: the CD releases share one database.
-The saves go in `files/saves/`. Uninstalling the app deletes this
-folder, saves included.
+The app opens on a launcher that lists the games it finds and adds more:
+
+- **Choose a folder** looks for games in a folder and two levels below
+  it, on the internal storage or an SD card. A game can then be played
+  from there, with nothing copied, or copied into the app's folder on the
+  internal storage or on the card. Playing from there needs a permission,
+  because the engine reads files by path: "all files access" since
+  Android 11, storage access before. Copying needs none. Android does not
+  let you choose the top of a card or the Download folder.
+- **Import a zip** copies the games in a zip.
+
+The app's folder is `Android/data/io.github.xesf.xfiles/files/` on each
+storage. Every folder in it that holds a game is listed, so a game copied
+there by hand works too. It is laid out like the `game` folder of the
+desktop builds: the files of one release, or one folder per language.
+`android-data` copies the language folders named in `ANDROID_LANGS` to
+`files/game/` on the internal storage; to put them on a card, add
+`ANDROID_GAME=/storage/<card>/Android/data/io.github.xesf.xfiles/files/game`
+(`adb shell ls /storage` shows the card's name). A language folder
+without `XFILES.HDB` and `XFILES.GAM` needs them from another CD release:
+the CD releases share one database.
+
+The saves go in `files/saves/` on the internal storage, wherever the game
+is. Uninstalling the app deletes its folders, with the saves and the games
+copied there, but not a game played from a folder of your own.
+
+The app itself can only go on a card that Android has formatted as
+internal storage; move it there in the app's settings, under Storage. On
+an ordinary card, only the games can go. The app is small, so that is
+where the space is.
 
 The touch screen is the pointer: a short tap clicks, and sliding only
 points. On a gamepad or a handheld, either stick moves the pointer, A

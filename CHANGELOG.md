@@ -2,6 +2,11 @@
 
 All notable changes to this project.
 
+## Unreleased
+
+- Android: the app opens on a launcher that lists your games. Choose a folder on the device or on an SD card and play from it with nothing copied, or copy the game (from a folder or a zip) to the internal storage or the card. Games already in the app's folder are listed as they are. Quitting a game returns to the launcher.
+- Android: Vortex (in progress) can be started from the launcher too.
+
 ## 0.5.1 - 2026-12-21
 
 - Fixed: on a gamepad (the Vita, Android), pressing the d-pad to reach a hotspot could walk into a close-up or take an exit. The d-pad now only moves the pointer; A (Cross on the Vita) clicks. The keyboard's arrow keys still take exits.
