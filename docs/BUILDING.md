@@ -113,9 +113,10 @@ storage. Every folder in it that holds a game is listed, so a game copied
 there by hand works too. It is laid out like the `game` folder of the
 desktop builds: the files of one release, or one folder per language.
 `android-data` copies the language folders named in `ANDROID_LANGS` to
-`files/game/` on the internal storage; to put them on a card, add
-`ANDROID_GAME=/storage/<card>/Android/data/io.github.xesf.xfiles/files/game`
-(`adb shell ls /storage` shows the card's name). A language folder
+`files/game/` on the internal storage. To put them on a card, add
+`ANDROID_GAME=/storage/<card>/Games/X-Files` (`adb shell ls /storage`
+shows the card's name) and choose that folder in the launcher: Android 11
+does not let `adb` write to an app's folder on a card. A language folder
 without `XFILES.HDB` and `XFILES.GAM` needs them from another CD release:
 the CD releases share one database.
 

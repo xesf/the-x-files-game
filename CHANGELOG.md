@@ -2,7 +2,7 @@
 
 All notable changes to this project.
 
-## Unreleased
+## 0.5.2 - 2026-12-29
 
 - Android: the app opens on a launcher that lists your games. Choose a folder on the device or on an SD card and play from it with nothing copied, or copy the game (from a folder or a zip) to the internal storage or the card. Games already in the app's folder are listed as they are. Quitting a game returns to the launcher.
 - Android: Vortex (in progress) can be started from the launcher too.
