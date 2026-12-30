@@ -2,7 +2,9 @@
 
 All notable changes to this project.
 
-## 0.5.3 - 2026-12-30
+## 0.5.4 - 2026-12-30
+
+0.5.3 was tagged but not released: its DOS and Windows 9x builds failed.
 
 - Fixed: the bullet in the warehouse pillar could not be reached, with the mouse either: the way back covered the closer look. Overlapping hotspots now take clicks in the original's order: characters, objects, exits, and the first of each.
 - Keyboard and d-pad: the pointer goes to the things in the scene before the Artificial Intuition icon and the inventory, so a small hotspot in a close-up is no longer passed over for the icon in the corner.

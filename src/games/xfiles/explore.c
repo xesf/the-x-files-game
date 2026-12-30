@@ -3828,7 +3828,7 @@ static void nav_move(explorer *e, int dx, int dy, int back)
 {
     nav_point t[NAV_MAX];
     int n = nav_targets(e, t, NAV_MAX), i, best = -1;
-    long best_d = 0, far = e->my < inv_reveal(e) ? 4L * SCREEN_W * SCREEN_W : 0;
+    long best_d = 0, later = e->my < inv_reveal(e) ? 4L * SCREEN_W * SCREEN_W : 0;
     if (!n)
         return;
     if (!dx && !dy) {
@@ -3838,7 +3838,7 @@ static void nav_move(explorer *e, int dx, int dy, int back)
         for (i = 0; i < n; i++) {
             long d = (long)(t[i].x - e->mx) * (t[i].x - e->mx) + (long)(t[i].y - e->my) * (t[i].y - e->my);
             if (t[i].extra && d > 64)
-                d += far;
+                d += later;
             if (cur < 0 || d < cur_d)
                 cur = i, cur_d = d;
         }
@@ -3849,7 +3849,7 @@ static void nav_move(explorer *e, int dx, int dy, int back)
             long along = vx * dx + vy * dy, across = labs(vx * dy) + labs(vy * dx), d;
             if (along <= 4)
                 continue;
-            d = along + 2 * across + (t[i].extra ? far : 0);
+            d = along + 2 * across + (t[i].extra ? later : 0);
             if (best < 0 || d < best_d)
                 best = i, best_d = d;
         }
