@@ -609,5 +609,12 @@ static main()
     set_name(0x40E9D0, "Rect_width", SN_NOWARN);
     set_name(0x40E820, "Rect_height", SN_NOWARN);
     set_name(0x508C30, "SysDialog_place_text", SN_NOWARN);
+    set_name(0x4E0ED0, "Display_hit_test", SN_NOWARN);
+    set_name(0x4162A0, "Display_hit_nav", SN_NOWARN);
+    set_name(0x437F90, "Display_hit_character", SN_NOWARN);
+    set_name(0x456BE0, "Display_hit_explorable", SN_NOWARN);
+    set_name(0x433180, "Display_add_object", SN_NOWARN);
+    set_name(0x43FE40, "View_queue_objects", SN_NOWARN);
+    set_name(0x438D20, "Rect_contains", SN_NOWARN);
     msg("names applied\n");
 }

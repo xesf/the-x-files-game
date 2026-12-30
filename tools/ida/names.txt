@@ -609,3 +609,11 @@ data 0x65CFF8 g_cycle_flash_beam  "MWS"
 0x40E9D0 Rect_width  right - left
 0x40E820 Rect_height  bottom - top
 0x508C30 SysDialog_place_text  centres the question's 315x85 text area in the 340x140 box, 10 px lower
+# Hit testing of the on-screen objects
+0x4E0ED0 Display_hit_test  what is under the pointer; in the picture: characters, explorables, then moves
+0x4162A0 Display_hit_nav  the first move (layer 5, +0x68) that holds the point
+0x437F90 Display_hit_character  the first character (layer 6, +0x7C) that holds the point
+0x456BE0 Display_hit_explorable  the first explorable (layer 20, +0x194) that holds the point
+0x433180 Display_add_object  adds an object at the end of its layer's list (object slot +0x18 gives the layer)
+0x43FE40 View_queue_objects  queues a view's characters, moves and explorables, in list order
+0x438D20 Rect_contains  point in rectangle, right and bottom excluded

@@ -2,6 +2,11 @@
 
 All notable changes to this project.
 
+## Unreleased
+
+- Fixed: the bullet in the warehouse pillar could not be reached, with the mouse either: the way back covered the closer look. Overlapping hotspots now take clicks in the original's order: characters, objects, exits, and the first of each.
+- Keyboard and d-pad: the pointer goes to the things in the scene before the Artificial Intuition icon and the inventory, so a small hotspot in a close-up is no longer passed over for the icon in the corner.
+
 ## 0.5.2 - 2026-12-29
 
 - Android: the app opens on a launcher that lists your games. Choose a folder on the device or on an SD card and play from it with nothing copied, or copy the game (from a folder or a zip) to the internal storage or the card. Games already in the app's folder are listed as they are. Quitting a game returns to the launcher.

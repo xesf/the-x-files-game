@@ -816,13 +816,32 @@ click button enters a place: pressing Up to reach a hotspot no longer
 walks into a close-up.
 
 The pointer goes to the centre of a target when a click there lands on
-it. Hotspots overlap, and the last one in the view's lists wins (the
-smallest item of a layout): when the centre belongs to another, the
-pointer goes to the nearest point that does not, and a target that has
-no such point is skipped, as a mouse could not click it either. In the
-database 177 of the 4,442 hotspots of the 1,657 views have their centre
-taken by another; 56 of them are covered entirely, mostly a move under
-another move with the same rectangle, of which the game enables one.
+it. Hotspots overlap (see below), and of a layout's items the smallest
+wins: when the centre belongs to another, the pointer goes to the
+nearest point that does not, and a target that has no such point is
+skipped, as a mouse could not click it either. In the database 177 of
+the 4,442 hotspots of the 1,657 views have their centre taken by another;
+52 of them are skipped, mostly a move under another move with the same
+rectangle, of which the game enables one.
+
+From the scene, the inventory and the AI icon come after the scene's own
+targets: the arrows go to them only when nothing of the scene lies in
+that direction, and the first Tab goes to the nearest thing in the scene.
+
+### Which hotspot takes a click
+
+The display keeps the objects on screen in one list per layer, in the
+order they were added (`0x433180`, at the end of the list). A view adds
+its characters (layer 6), its moves (layer 5) and its explorables (layer
+20), each in the order of its list in the database. The hit test
+(`0x4E0ED0`) tries, in the picture area, the characters, then the
+explorables, then the moves, and takes the first of a list that holds the
+point. So an explorable over a move blocks it whatever their sizes, and a
+close-up listed before the way back takes its clicks though the way back
+fills the picture (views 7306, the bullet in the warehouse, and 26092).
+
+An object enabled while the view is up goes to the end of its list in the
+original. Our engine keeps the database order.
 
 ## The main menu during a game
 
