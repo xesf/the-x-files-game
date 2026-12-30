@@ -2,6 +2,10 @@
 
 All notable changes to this project.
 
+## Unreleased
+
+- Linux and Steam Deck: gamepads work, with the same buttons as on Android and the Vita. On the Deck, start the game from Steam with a Gamepad controller layout.
+
 ## 0.5.4 - 2026-12-30
 
 0.5.3 was tagged but not released: its DOS and Windows 9x builds failed.

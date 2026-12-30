@@ -33,6 +33,15 @@ under Wayland through XWayland, and plays sound through ALSA. On a Steam
 Deck or a Steam Machine, add `build/xfiles` to Steam as a non-Steam
 game.
 
+Gamepads are read from the kernel's `/dev/input/event*` nodes, with no
+library (`pads.c`): every device with a stick and a lower face button,
+all of them as one, also when plugged in later. The buttons are in the
+[README](../README.md#running-a-release). On the Deck, Steam makes a
+virtual X-Box 360 pad for a game started from Steam whose controller
+layout is a **Gamepad** one; with a keyboard and mouse layout, or outside
+Steam, the Deck's controls arrive as keys and a mouse instead. The log
+names each pad found.
+
 ## Windows
 
 Cross-build from macOS or Linux with MinGW-w64:

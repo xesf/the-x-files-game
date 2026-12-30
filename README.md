@@ -47,17 +47,22 @@ around it. See
 The game plays with the mouse or touch, and also with the keyboard or a
 d-pad:
 
-| Keyboard | Vita | What it does |
+| Keyboard | Gamepad | What it does |
 |---|---|---|
 | Arrow keys | | In a view: take its left, forward or right exit, Down the way back; elsewhere, or with Ctrl, move to the nearest thing that takes a click in that direction |
 | Ctrl+arrow keys | D-pad | Move to the nearest thing that takes a click in that direction; the d-pad never takes an exit by itself |
-| Tab, Shift+Tab | R, L | The next or previous one |
-| Enter, Space | Cross, Square | Click |
-| I | Triangle | Show the inventory |
-| Backspace | Circle | Put the item in hand away, stop talking, or go back |
+| Tab, Shift+Tab | R1, L1 | The next or previous one |
+| Enter, Space | A, X | Click |
+| I | Y | Show the inventory |
+| Backspace | B | Put the item in hand away, stop talking, or go back |
 | Escape | Start | The main menu; in it, Return goes back to the game |
 | Mouse | Either stick, touch | Move the pointer (a finger on the screen highlights what is under it; a short tap clicks) |
-| Typing | System keyboard | Opens when you click a text field, such as a login |
+| Typing | System keyboard | Opens when you click a text field, such as a login (Vita and Android) |
+
+Gamepads work on Linux, Android and the Vita, whose Cross, Circle, Square
+and Triangle are A, B, X and Y here. On a Steam Deck, start the game from
+Steam with a **Gamepad** controller layout; Steam + X opens the keyboard,
+for the names of saved games and logins.
 
 The DOS, Windows 9x and Vita builds are new and have only been tried in
 DOSBox-X, Wine and the VitaSDK build.
