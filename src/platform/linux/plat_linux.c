@@ -2,12 +2,18 @@
  * Copyright (C) 2026 xesf */
 /* Linux backend (desktop, Steam Deck, Steam Machine): an X11 window with a
  * software blit scaled to the window, and ALSA sound on its own thread.
- * Under Wayland it runs through XWayland. */
+ * Under Wayland it runs through XWayland.
+ *
+ * Gamepads (pads.c) work as on the Vita and Android: either stick moves
+ * the pointer, A clicks, B right-clicks, X clicks too, Y shows the
+ * inventory, the d-pad moves between the things that take a click, L1 and
+ * R1 step to the previous and next one, Start is Escape. */
 #define _GNU_SOURCE
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 #include <alsa/asoundlib.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,6 +22,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "pads.h"
 #include "platform/plat.h"
 
 static Display *g_dpy;
@@ -30,6 +37,13 @@ static Atom g_wm_delete;
 static Cursor g_blank;
 static int g_headless;
 static struct timespec g_start;
+
+#define EVENT_QUEUE_SIZE 256
+static plat_event g_events[EVENT_QUEUE_SIZE]; /* the gamepads' */
+static int g_ev_head, g_ev_tail;
+static float g_px, g_py; /* the pointer, in frame pixels */
+static int g_focused = 1;
+static u32 g_last_pump;
 
 /* The 4:3 picture inside the window: offset and size. */
 static int g_view_x, g_view_y, g_view_w, g_view_h;
@@ -58,6 +72,8 @@ int plat_init(const char *title, int width, int height)
 
     g_width = g_init_w = width;
     g_height = g_init_h = height;
+    g_px = (float)width / 2.0f;
+    g_py = (float)height / 2.0f;
     clock_gettime(CLOCK_MONOTONIC, &g_start);
     /* XF_HEADLESS: no window and no sound, for scripted test runs. */
     g_headless = getenv("XF_HEADLESS") != NULL;
@@ -72,7 +88,7 @@ int plat_init(const char *title, int width, int height)
     memset(&attr, 0, sizeof(attr));
     attr.background_pixel = BlackPixel(g_dpy, screen);
     attr.event_mask = ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask |
-                      PointerMotionMask | StructureNotifyMask;
+                      PointerMotionMask | StructureNotifyMask | FocusChangeMask;
     g_win = XCreateWindow(g_dpy, RootWindow(g_dpy, screen), 0, 0, (unsigned)g_win_w, (unsigned)g_win_h, 0,
                           CopyFromParent, InputOutput, CopyFromParent, CWBackPixel | CWEventMask, &attr);
     XStoreName(g_dpy, g_win, title);
@@ -107,6 +123,7 @@ static void free_image(void)
 void plat_shutdown(void)
 {
     plat_audio_close();
+    pads_close();
     if (!g_dpy)
         return;
     free_image();
@@ -150,6 +167,102 @@ static void to_frame(int wx, int wy, int *x, int *y)
     *y = (wy - g_view_y) * g_height / g_view_h;
 }
 
+static void push_event(int type, int button, int key, int mods)
+{
+    int next = (g_ev_head + 1) % EVENT_QUEUE_SIZE;
+    plat_event *ev = &g_events[g_ev_head];
+    if (next == g_ev_tail)
+        return;
+    memset(ev, 0, sizeof(*ev));
+    ev->type = type;
+    ev->x = (int)g_px;
+    ev->y = (int)g_py;
+    ev->button = button;
+    ev->key = key;
+    ev->mods = mods;
+    g_ev_head = next;
+}
+
+/* The d-pad's arrows come with Ctrl: they step the pointer between the
+ * things that take a click, and never take an exit by themselves. */
+static void pad_button(int which, int down)
+{
+    static const struct {
+        int button, key, mods;
+    } map[] = {
+        { PLAT_MOUSE_LEFT, 0, 0 },             /* A */
+        { PLAT_MOUSE_RIGHT, 0, 0 },            /* B */
+        { 0, PLAT_KEY_RETURN, 0 },             /* X */
+        { 0, 'i', 0 },                         /* Y */
+        { 0, 9, PLAT_MOD_SHIFT },              /* L1: Shift+Tab */
+        { 0, 9, 0 },                           /* R1 */
+        { 0, PLAT_KEY_F1, 0 },                 /* Select */
+        { 0, PLAT_KEY_ESCAPE, 0 },             /* Start */
+        { 0, PLAT_KEY_LEFT, PLAT_MOD_CTRL },
+        { 0, PLAT_KEY_RIGHT, PLAT_MOD_CTRL },
+        { 0, PLAT_KEY_UP, PLAT_MOD_CTRL },
+        { 0, PLAT_KEY_DOWN, PLAT_MOD_CTRL },
+    };
+    if (which < 0 || which >= (int)XF_COUNT(map))
+        return;
+    if (map[which].key)
+        push_event(down ? PLAT_EV_KEY_DOWN : PLAT_EV_KEY_UP, 0, map[which].key, map[which].mods);
+    else
+        push_event(down ? PLAT_EV_MOUSE_DOWN : PLAT_EV_MOUSE_UP, map[which].button, 0, 0);
+}
+
+static void clamp_pointer(void)
+{
+    g_px = g_px < 0.0f ? 0.0f : g_px > (float)(g_width - 1) ? (float)(g_width - 1) : g_px;
+    g_py = g_py < 0.0f ? 0.0f : g_py > (float)(g_height - 1) ? (float)(g_height - 1) : g_py;
+}
+
+/* Either stick moves the pointer, from 120 pixels a second just past the
+ * dead zone up to 900 at a full push, as on the Vita. */
+static void move_with_sticks(u32 now)
+{
+    float dt = g_last_pump ? (float)(now - g_last_pump) / 1000.0f : 0.0f, stick[4];
+    int i, moved = 0;
+    if (dt > 0.1f)
+        dt = 0.1f;
+    g_last_pump = now;
+    pads_sticks(stick);
+    for (i = 0; i < 4; i += 2) {
+        float r = sqrtf(stick[i] * stick[i] + stick[i + 1] * stick[i + 1]);
+        if (r > 0.18f) {
+            float k = ((r > 1.0f ? 1.0f : r) - 0.18f) / 0.82f, speed = 120.0f + 780.0f * k * sqrtf(k);
+            g_px += stick[i] / r * speed * dt;
+            g_py += stick[i + 1] / r * speed * dt;
+            moved = 1;
+        }
+    }
+    if (moved) {
+        clamp_pointer();
+        push_event(PLAT_EV_MOUSE_MOVE, 0, 0, 0);
+    }
+}
+
+/* The pads are read once each time the events run dry, and the next call
+ * then says there is nothing more: a stick held over keeps moving the
+ * pointer, and `while (plat_poll(...))` would never end. */
+static int poll_pads(plat_event *ev)
+{
+    static int pumped;
+    if (g_ev_tail == g_ev_head && !pumped) {
+        u32 now = plat_ticks_ms();
+        pads_update(now, g_focused, pad_button);
+        move_with_sticks(now);
+        pumped = 1;
+    }
+    if (g_ev_tail == g_ev_head) {
+        pumped = 0;
+        return 0;
+    }
+    *ev = g_events[g_ev_tail];
+    g_ev_tail = (g_ev_tail + 1) % EVENT_QUEUE_SIZE;
+    return 1;
+}
+
 int plat_poll(plat_event *ev)
 {
     if (g_headless || !g_dpy)
@@ -176,7 +289,15 @@ int plat_poll(plat_event *ev)
         case MotionNotify:
             ev->type = PLAT_EV_MOUSE_MOVE;
             to_frame(e.xmotion.x, e.xmotion.y, &ev->x, &ev->y);
+            g_px = (float)ev->x;
+            g_py = (float)ev->y;
+            clamp_pointer();
             return 1;
+        case FocusIn:
+        case FocusOut:
+            if (e.xfocus.mode != NotifyGrab && e.xfocus.mode != NotifyUngrab)
+                g_focused = e.type == FocusIn;
+            break;
         case ButtonPress:
         case ButtonRelease:
             if (e.xbutton.button != Button1 && e.xbutton.button != Button3)
@@ -205,7 +326,7 @@ int plat_poll(plat_event *ev)
             break;
         }
     }
-    return 0;
+    return poll_pads(ev);
 }
 
 
@@ -380,7 +501,6 @@ int plat_font_path(const char *family, char *out, size_t size)
     return -1;
 }
 
-/* The mouse is the user's: navigation does not move it. */
 int plat_text_input(const char *title, const char *initial, int password, int clear)
 {
     (void)title;
@@ -394,10 +514,13 @@ void plat_text_done(void)
 {
 }
 
+/* The mouse is the user's: navigation moves only the pointer the gamepad
+ * clicks with. */
 void plat_set_pointer(int x, int y)
 {
-    (void)x;
-    (void)y;
+    g_px = (float)x;
+    g_py = (float)y;
+    clamp_pointer();
 }
 
 void plat_show_cursor(int show)
