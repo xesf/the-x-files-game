@@ -51,7 +51,9 @@ click 30818                     # Skinner goes to check the back office
 expect var 4817 1
 
 # Evidence in the main area.
-walk 7308                       # the bullet in the pillar
+walk 7306                       # the bullet in the pillar, up close
+at 400 202                      # a closer look, inside the way back
+expect view 7308
 hold EvidenceKit
 click 27443
 expect var 3074 1               # bullet collected

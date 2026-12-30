@@ -272,14 +272,19 @@ static void clear_spots(game *g)
 
 const game_spot *game_spot_at(const game *g, int x, int y)
 {
+    /* The display's hit test (0x4E0ED0) tries the characters, then the
+     * objects, then the moves, and takes the first of each list: an
+     * object covers a move, and a close-up listed before the way back
+     * can be clicked though the way back fills the picture. */
+    static const int order[] = { SPOT_CHARACTER, SPOT_EXPLORE, SPOT_NAV };
+    size_t k;
     int i;
-    /* The last matching spot wins, so small spots inside the large turn
-     * areas can be clicked. */
-    for (i = g->spot_count - 1; i >= 0; i--) {
-        const vc_region *r = &g->spots[i].region;
-        if (x >= r->left && x < r->right && y >= r->top && y < r->bottom)
-            return &g->spots[i];
-    }
+    for (k = 0; k < XF_COUNT(order); k++)
+        for (i = 0; i < g->spot_count; i++) {
+            const vc_region *r = &g->spots[i].region;
+            if (g->spots[i].kind == order[k] && x >= r->left && x < r->right && y >= r->top && y < r->bottom)
+                return &g->spots[i];
+        }
     return NULL;
 }
 

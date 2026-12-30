@@ -3700,13 +3700,14 @@ static void present_frame(explorer *e)
 
 typedef struct {
     int x, y;
+    int extra; /* the inventory or the AI icon: after the scene's own things */
 } nav_point;
 
 static void handle_event(explorer *e, plat_event ev);
 
 /* Where a click on a hotspot (spot) or a layout item (item) lands on it:
  * its centre, or else the point nearest the centre that no other one
- * takes (the last hotspot and the smallest item win). Returns 0 when
+ * takes (see game_spot_at; of a layout's items the smallest wins). Returns 0 when
  * every point of it belongs to another. */
 static int nav_reach(game *g, const vc_region *r, const game_spot *spot, const game_iface_item *item, nav_point *p)
 {
@@ -3742,6 +3743,7 @@ static int nav_targets(explorer *e, nav_point *t, int max)
         if (n < max) {                                                                                       \
             t[n].x = (px);                                                                                   \
             t[n].y = (py);                                                                                   \
+            t[n].extra = 0;                                                                                  \
             n++;                                                                                             \
         }                                                                                                    \
     } while (0)
@@ -3791,6 +3793,7 @@ static int nav_targets(explorer *e, nav_point *t, int max)
             if (nav_reach(g, &g->spots[i].region, &g->spots[i], NULL, &p))
                 NAV_ADD(p.x, p.y);
         }
+    k = n;
     if (e->my >= inv_reveal(e) || game_pref(g, 983) == 'V')
         for (i = 0; i < e->inv_count; i++) {
             int x, y;
@@ -3799,6 +3802,8 @@ static int nav_targets(explorer *e, nav_point *t, int max)
         }
     if (ai_icon_shown(e))
         NAV_ADD(AI_ICON_X, AI_ICON_Y);
+    for (; k < n; k++)
+        t[k].extra = 1;
 #undef NAV_ADD
     return n;
 }
@@ -3815,12 +3820,15 @@ static void nav_point_to(explorer *e, int x, int y)
 }
 
 /* dx, dy: a direction; 0, 0: the next target (Tab), dy -1 with dx 0 and
- * `back` set: the previous one. */
+ * `back` set: the previous one. From the scene, the inventory and the AI
+ * icon come only when nothing of the scene is in that direction, so the
+ * icon in the corner does not draw the pointer away from a close-up's
+ * one small hotspot. */
 static void nav_move(explorer *e, int dx, int dy, int back)
 {
     nav_point t[NAV_MAX];
     int n = nav_targets(e, t, NAV_MAX), i, best = -1;
-    long best_d = 0;
+    long best_d = 0, far = e->my < inv_reveal(e) ? 4L * SCREEN_W * SCREEN_W : 0;
     if (!n)
         return;
     if (!dx && !dy) {
@@ -3829,6 +3837,8 @@ static void nav_move(explorer *e, int dx, int dy, int back)
         long cur_d = 0;
         for (i = 0; i < n; i++) {
             long d = (long)(t[i].x - e->mx) * (t[i].x - e->mx) + (long)(t[i].y - e->my) * (t[i].y - e->my);
+            if (t[i].extra && d > 64)
+                d += far;
             if (cur < 0 || d < cur_d)
                 cur = i, cur_d = d;
         }
@@ -3839,7 +3849,7 @@ static void nav_move(explorer *e, int dx, int dy, int back)
             long along = vx * dx + vy * dy, across = labs(vx * dy) + labs(vy * dx), d;
             if (along <= 4)
                 continue;
-            d = along + 2 * across;
+            d = along + 2 * across + (t[i].extra ? far : 0);
             if (best < 0 || d < best_d)
                 best = i, best_d = d;
         }
