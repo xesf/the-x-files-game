@@ -2,7 +2,7 @@
 
 All notable changes to this project.
 
-## Unreleased
+## 0.5.5 - 2026-12-31
 
 - Linux and Steam Deck: gamepads work, with the same buttons as on Android and the Vita. On the Deck, start the game from Steam with a Gamepad controller layout.
 
